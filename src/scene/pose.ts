@@ -1,6 +1,7 @@
 import { Matrix4, PerspectiveCamera, Quaternion, Vector3 } from 'three';
 import { fromAltAz, type AltAz, type HorizonFrame } from '../astro/horizon';
-import { cross, normalize, type Vec3 } from '../astro/vec';
+import type { PhoneAim } from '../astro/phone';
+import { add, cross, normalize, scale, type Vec3 } from '../astro/vec';
 
 /** Where the camera is and which way it faces. */
 export interface Pose {
@@ -61,4 +62,10 @@ export function project(at: Vec3, camera: PerspectiveCamera, width: number, heig
   const inFront = point.z < 0;
   point.applyMatrix4(camera.projectionMatrix);
   return { x: ((point.x + 1) / 2) * width, y: ((1 - point.y) / 2) * height, inFront };
+}
+
+/** Face wherever the back of the phone points. The phone's axes are east, north, up. */
+export function phoneRotation(aim: PhoneAim, frame: HorizonFrame): Quaternion {
+  const place = (v: Vec3): Vec3 => add(add(scale(frame.east, v.x), scale(frame.north, v.y)), scale(frame.up, v.z));
+  return facing(place(aim.forward), place(aim.up));
 }

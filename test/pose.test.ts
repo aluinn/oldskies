@@ -2,7 +2,8 @@ import { MakeTime } from 'astronomy-engine';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { fromAltAz, horizonFrame, LONDON } from '../src/astro/horizon';
-import { applyPose, lookFov, lookRotation, project } from '../src/scene/pose';
+import { phoneAim } from '../src/astro/phone';
+import { applyPose, lookFov, lookRotation, phoneRotation, project } from '../src/scene/pose';
 
 const W = 390;
 const H = 844;
@@ -40,5 +41,14 @@ describe('looking around', () => {
     const at = lookAt(90, 180)(90, 0);
     expect(at.x).toBeCloseTo(W / 2, 3);
     expect(at.y).toBeCloseTo(H / 2, 3);
+  });
+});
+
+describe('pointing a phone', () => {
+  it('shows the same sky as looking that way by hand', () => {
+    // Facing south (alpha 180), tipped back to look 40 degrees up.
+    const pointed = phoneRotation(phoneAim({ alpha: 180, beta: 130, gamma: 0 }), frame);
+    const byHand = lookRotation({ altitude: 40, azimuth: 180 }, frame);
+    expect(pointed.angleTo(byHand)).toBeCloseTo(0, 6);
   });
 });
