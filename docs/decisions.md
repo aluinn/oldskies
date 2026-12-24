@@ -71,3 +71,22 @@ Choices made while building, where PROMPT.md left room. Each one is easy to chan
 - **The start and the end have cards too.** "Sky" is about the Babylonians and the Greeks. "You" is about Kuhn and his critics.
 - **The last stop hides everything except the question** and four names. Picking a name takes you back to that view. No answer is marked as right.
 - **Left out:** the story about Alfonso the Wise, which is marked **check** in docs/history.md.
+
+## Milestone 8: shipping
+
+- **Offline.** After the first visit the app keeps a copy of itself on the phone. `scripts/offline.mjs` writes the small file that does this, instead of adding a library.
+- **A new version shows up the second time you open the app**, because the first opening uses the kept copy while it fetches the new one.
+- **Installed, the app stays upright**, so that tilting the phone at the sky does not flip the screen.
+- **Clean mode is called "Hide the controls"** in the menu. It keeps the view's name and its honest note. A tap brings everything back.
+- **On a wide screen the controls stand at the left**, so the picture keeps its height.
+- **The share picture needs the site's full address.** Vercel provides that while it builds, so nothing has to be typed in.
+- **If a phone cannot keep up**, the app draws fewer pixels. It never gets sharper again until you reload.
+
+## After milestone 8: the swipe and the pull-back
+
+- **A new drawing style sweeps along each line, starting at the planet**, instead of fading in everywhere. Part way through a swipe every bit of a circle is either brass or ink, never a muddy mixture.
+- **Four dotted rails appear while the arrows slide.** They are the sides the arrows run along. Two corners are Earth and the planet, which is why neither moves.
+- **A circle keeps its name tag as it travels**, and the name changes half way: "epicycle" becomes "Earth's orbit".
+- **The other planets step back** while the arrows change places.
+- **The view from above fits itself** into the space beside the controls on any screen. It uses a fixed allowance, so it cannot shift when the words change.
+- **One hint, said once**, tells you to pull back the first time you see a machine from inside.
