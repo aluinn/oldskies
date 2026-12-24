@@ -1,0 +1,12 @@
+{
+  "name": "oldskies",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "verify": "node scripts/verify-geometry.mjs"
+  },
+  "dependencies": {
+    "astronomy-engine": "^2.1.19"
+  }
+}
