@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LONDON, toAltAz } from '../src/astro/horizon';
-import { backwardIntervals, dailyMotion, highestAfter } from '../src/astro/retrograde';
+import { backwardIntervals, dailyMotion, highestAfter, motionOf } from '../src/astro/retrograde';
 import { horizonAt, skyAt } from '../src/astro/sky';
 
 const date = (text: string) => new Date(`${text}T00:00:00Z`);
@@ -23,6 +23,12 @@ describe('going backwards', () => {
     expect(Math.abs(dailyMotion('Mars', date('2027-01-10')))).toBeLessThan(0.02);
     expect(dailyMotion('Mars', date('2027-02-19'))).toBeLessThan(-0.3);
     expect(dailyMotion('Mars', date('2027-05-01'))).toBeGreaterThan(0.1);
+  });
+
+  it('puts it into words', () => {
+    expect(motionOf('Mars', date('2026-12-01'))).toBe('forwards');
+    expect(motionOf('Mars', date('2027-01-10'))).toBe('still');
+    expect(motionOf('Mars', date('2027-02-19'))).toBe('backwards');
   });
 
   it('cuts an interval off at the ends of the search', () => {

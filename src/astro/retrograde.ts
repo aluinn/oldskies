@@ -61,3 +61,20 @@ export function highestAfter(planet: Planet, from: Date, place: Place): Date {
 
 /** The night Mars stops and turns back, from docs/geometry.md. */
 export const MARS_TURNS_BACK = { year: 2027, month: 0, day: 10 };
+
+export type Motion = 'forwards' | 'still' | 'backwards';
+
+/** Each planet has its own idea of slow, in degrees per day. */
+const NEARLY_STILL: Record<Planet, number> = {
+  Mercury: 0.15,
+  Venus: 0.09,
+  Mars: 0.05,
+  Jupiter: 0.015,
+  Saturn: 0.008,
+};
+
+export function motionOf(planet: Planet, date: Date): Motion {
+  const rate = dailyMotion(planet, date);
+  if (Math.abs(rate) < NEARLY_STILL[planet]) return 'still';
+  return rate < 0 ? 'backwards' : 'forwards';
+}
