@@ -58,7 +58,7 @@ export const VIEW_TEXT: Record<View, ViewText> = {
   you: {
     name: 'You',
     year: '',
-    line: () => 'Same sky. Which one did you see?',
+    line: () => 'Same sky.\nWhich one did you see?',
     note: () => '',
   },
 };

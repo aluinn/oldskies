@@ -488,6 +488,71 @@ button {
   max-width: 44ch;
 }
 
+/* The underline is small but the area you can tap is not. */
+.more {
+  margin: -14px -10px;
+  padding: 14px 10px;
+  color: var(--dust);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: rgb(168 163 148 / 0.5);
+}
+
+.card {
+  max-width: 52ch;
+  margin-bottom: 12px;
+}
+
+.card p {
+  margin: 2px 0 7px;
+}
+
+.card b {
+  margin-right: 0.35em;
+  font: italic 17px/1 var(--names);
+  color: var(--machine, var(--dust));
+}
+
+.reading .time {
+  display: none;
+}
+
+/* The last stop: one line, and nothing else asking for attention */
+
+.answers {
+  display: none;
+}
+
+[data-view='you'] .time,
+[data-view='you'] .tools,
+[data-view='you'] .note:empty {
+  display: none;
+}
+
+[data-view='you'] .line {
+  margin: 0 0 14px;
+  max-width: none;
+  font: 400 29px/1.2 var(--names);
+  white-space: pre-line;
+}
+
+[data-view='you'] .more {
+  font: 15px/1.4 var(--text);
+}
+
+[data-view='you'] .answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  margin-bottom: 10px;
+}
+
+.answer {
+  min-height: 44px;
+  font: 400 19px/1 var(--names);
+  color: var(--dust);
+}
+
 .note {
   margin: 4px 0 10px;
   min-height: 2.7em;

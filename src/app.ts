@@ -31,14 +31,14 @@ import { LiftControl } from './ui/lift-control';
 import { Swipe } from './ui/swipe';
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-/** Room taken by the words and controls along the bottom, in pixels. Names fade out above it. */
-const DECK_HEIGHT = 300;
 const NAMED_STARS = STARS.filter((star) => star.name);
 
 export class App {
   readonly stage: Stage;
   place: Place = LONDON;
   focus: Planet = 'Mars';
+  /** Room taken by the words and controls along the bottom, in pixels. Names fade out above it. */
+  deckHeight = 300;
   readonly aim = new Aim();
   readonly clock = new Clock();
   readonly swipe = new Swipe();
@@ -66,7 +66,7 @@ export class App {
 
   constructor(canvas: HTMLCanvasElement, labelLayer: HTMLElement) {
     this.stage = new Stage(canvas);
-    this.labels = new Labels(labelLayer, () => this.stage.height - DECK_HEIGHT);
+    this.labels = new Labels(labelLayer, () => this.stage.height - this.deckHeight);
     this.stage.scene.add(
       createBackdrop(),
       createStarField(STARS),
@@ -300,7 +300,7 @@ export class App {
     // Seen edge on, a name sits over or under its line. From above, it sits beside it.
     const beside = this.lift.value;
     const used = new Set<string>();
-    const area = { width, height, top: 90, bottom: height - DECK_HEIGHT - 12 };
+    const area = { width, height, top: 90, bottom: height - this.deckHeight - 12 };
     const taken = this.namesInTheWay();
     for (const ring of showing ? machine.names(look) : []) {
       const wide = ring.name.length * 8 + 12;

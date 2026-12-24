@@ -95,10 +95,14 @@ const menu = new Menu((): MenuItem[] => [
 
 const finder = new FinderArrow(() => app.aim.turnTo(app.wanted.direction, app.horizon));
 
+const tools = el('div', { class: 'tools' }, timeBar.jump, liftButton);
+const deck = el('div', { class: 'deck' }, tools, strip.element, timeBar.element);
+new ResizeObserver(() => (app.deckHeight = deck.offsetHeight)).observe(deck);
+
 find('#ui').append(
   el('header', { class: 'top' }, menu.toggle),
   finder.element,
-  el('div', { class: 'deck' }, el('div', { class: 'tools' }, timeBar.jump, liftButton), strip.element, timeBar.element),
+  deck,
   alignPanel.element,
   menu.sheet,
   notice.element,
@@ -133,7 +137,7 @@ function step(seconds: number): void {
   timeBar.update(app.focus);
   const running = 'While time runs, the sky holds still and the Moon is hidden.';
   strip.update(swipe.position, app.focus, app.clock.playing ? running : '');
-  finder.show(lift.value > 0.02 ? null : app.arrow({ side: 52, top: 90, bottom: 310 }), app.wanted.name);
+  finder.show(lift.value > 0.02 ? null : app.arrow({ side: 52, top: 90, bottom: app.deckHeight + 60 }), app.wanted.name);
   const action = lift.isUp ? 'Back to Earth' : 'Pull back';
   if (liftButton.textContent !== action) liftButton.textContent = action;
   canvas.style.opacity = String(lift.fade);
