@@ -1,20 +1,36 @@
 import { BELOW_GROUND } from './shared';
 
-/** Places each stretch of a ribbon on screen, cutting off anything behind the eye. */
+/**
+ * Places each stretch of a ribbon on screen, cutting off anything behind the eye. A shader can
+ * define PLACE(p) to move every point first, and PEN_UP(from, to) to leave a stretch out.
+ */
 export const STROKE_VERTEX = /* glsl */ `
   ${BELOW_GROUND}
   uniform vec3 uScreen;
   uniform float uPixelRatio, uReach, uNearby;
   attribute vec4 aFrom, aTo, aNext;
-  varying float vAcross, vAlong, vNearness, vDim;
+  varying float vAcross, vAlong, vNearness, vDim, vFromCentre;
   flat varying float vLength;
   flat varying vec2 vPart;
   // 1 where the line turns a tight corner, which then needs a round join to fill the gap.
   flat varying float vCorner;
 
+  #ifndef PLACE
+    #define PLACE(p) (p)
+  #endif
+  #ifndef PEN_UP
+    #define PEN_UP(from, to) false
+  #endif
+
   void main() {
-    vec4 a = modelViewMatrix * vec4(aFrom.xyz, 1.0);
-    vec4 b = modelViewMatrix * vec4(aTo.xyz, 1.0);
+    if (PEN_UP(aFrom.w, aTo.w)) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      return;
+    }
+    vec3 start = PLACE(aFrom.xyz);
+    vec3 finish = PLACE(aTo.xyz);
+    vec4 a = modelViewMatrix * vec4(start, 1.0);
+    vec4 b = modelViewMatrix * vec4(finish, 1.0);
     vPart = vec2(aFrom.w, aTo.w);
     const float EYE = -0.02;
     if (a.z > EYE && b.z > EYE) {
@@ -41,7 +57,7 @@ export const STROKE_VERTEX = /* glsl */ `
     vec2 along = size > 0.0001 ? run / size : vec2(1.0, 0.0);
     vec2 across = vec2(-along.y, along.x);
 
-    vec4 c = modelViewMatrix * vec4(aNext.xyz, 1.0);
+    vec4 c = modelViewMatrix * vec4(PLACE(aNext.xyz), 1.0);
     vCorner = 0.0;
     if (c.z < EYE && distance(aNext.xyz, aTo.xyz) > 0.0) {
       vec4 pc = projectionMatrix * c;
@@ -56,7 +72,8 @@ export const STROKE_VERTEX = /* glsl */ `
     float reach = (uReach * vNearness + 1.0) * uPixelRatio;
     vec2 at = (atEnd ? sb + along * reach : sa - along * reach) + across * position.y * reach;
 
-    vec3 world = (modelMatrix * vec4(atEnd ? aTo.xyz : aFrom.xyz, 1.0)).xyz;
+    vFromCentre = length(atEnd ? finish : start);
+    vec3 world = (modelMatrix * vec4(atEnd ? finish : start, 1.0)).xyz;
     vDim = mix(0.35, 1.0, aboveGround(world - cameraPosition));
     vAcross = position.y * reach / uPixelRatio;
     vLength = size / uPixelRatio;
