@@ -178,8 +178,7 @@ canvas.addEventListener('wheel', (event) => {
 function step(seconds: number): void {
   app.frame(seconds);
   timeBar.update(app.focus);
-  const running = 'While time runs, the sky holds still and the Moon is hidden.';
-  strip.update(swipe.position, app.focus, app.clock.playing ? running : '');
+  strip.update(swipe.position, app.focus, app.clock.playing);
   finder.show(lift.value > 0.02 || strip.clean ? null : app.arrow({ left: app.covered.left, side: 52, top: 80, bottom: app.covered.bottom + 62 }), app.wanted.name);
   const action = lift.isUp ? 'Back to Earth' : 'Pull back';
   if (liftButton.textContent !== action) liftButton.textContent = action;

@@ -70,8 +70,8 @@ export class ViewStrip {
     this.card.replaceChildren(...parts);
   }
 
-  /** extra: words that matter only right now, such as what is hidden while time runs. */
-  update(position: number, planet: Planet, extra: string): void {
+  /** running: whether days are passing by themselves. */
+  update(position: number, planet: Planet, running: boolean): void {
     if (!this.offsets.length) this.offsets = this.names.map((name) => name.offsetLeft);
     const near = Math.max(0, Math.min(VIEWS.length - 1, Math.floor(position)));
     const far = Math.min(VIEWS.length - 1, near + 1);
@@ -95,7 +95,8 @@ export class ViewStrip {
       this.next.disabled = now === VIEWS.length - 1;
       document.body.dataset.view = VIEWS[now];
     }
-    const note = extra || VIEW_TEXT[VIEWS[now]].note(planet);
+    const { note: usual, noteWhileRunning } = VIEW_TEXT[VIEWS[now]];
+    const note = (running && noteWhileRunning) || usual(planet);
     if (this.note.textContent !== note) this.note.textContent = note;
   }
 }

@@ -13,6 +13,8 @@ export interface ViewText {
   year: string;
   line: (planet: Planet) => string;
   note: (planet: Planet) => string;
+  /** Takes the note's place while days are running. */
+  noteWhileRunning?: string;
 }
 
 const millions = (factor: number) => `${Math.round(factor / 1e6)} million`;
@@ -23,6 +25,7 @@ export const VIEW_TEXT: Record<View, ViewText> = {
     year: '',
     line: (planet) => `The sky as it is. Swipe to see what might be moving ${planet}.`,
     note: () => 'Sun and Moon drawn 3 times too large. Always shown dark, even by day.',
+    noteWhileRunning: 'The stars hold still and the Moon is hidden while time runs. Sun drawn 3 times too large.',
   },
   ptolemy: {
     name: 'Ptolemy',
