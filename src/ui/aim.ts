@@ -10,6 +10,9 @@ import { loadOffset, saveOffset } from './saved-offset';
 /** When turning to something, leave it this many degrees above the middle, clear of the controls. */
 export const SIT_HIGH = 11;
 
+/** How far a planet may wander from there before the view turns to follow, in degrees. */
+const SLACK = 15;
+
 /** Decides which way you are facing: by dragging, or by pointing the phone. */
 export class Aim {
   mode: 'hand' | 'phone' = 'hand';
@@ -51,6 +54,22 @@ export class Aim {
     const target = { ...at, altitude: Math.max(-89, at.altitude - SIT_HIGH) };
     if (atOnce) this.look = target;
     this.goal = atOnce ? null : target;
+  }
+
+  /** While time runs, turn only when the planet has wandered well away from the middle. */
+  follow(direction: Vec3, frame: HorizonFrame, seconds: number): void {
+    if (this.mode === 'phone' || this.goal) return;
+    const at = toAltAz(direction, frame);
+    const level = Math.max(0.3, Math.cos((at.altitude * Math.PI) / 180));
+    const across = (((at.azimuth - this.look.azimuth + 540) % 360) - 180) * level;
+    const above = at.altitude - SIT_HIGH - this.look.altitude;
+    const away = Math.hypot(across, above);
+    if (away < SLACK) return;
+    const share = ((away - SLACK) / away) * (1 - Math.exp(-seconds * 4));
+    this.look = {
+      altitude: Math.max(-89, Math.min(89, this.look.altitude + above * share)),
+      azimuth: (this.look.azimuth + (across / level) * share + 360) % 360,
+    };
   }
 
   startAligning(): void {

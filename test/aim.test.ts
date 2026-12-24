@@ -26,6 +26,15 @@ describe('aiming', () => {
     expect(aim.look.altitude).toBeCloseTo(50 - SIT_HIGH, 0);
   });
 
+  it('lets a planet wander a little before turning after it', () => {
+    const aim = new Aim();
+    aim.follow(fromAltAz({ altitude: 41, azimuth: 188 }, frame), frame, 1);
+    expect(aim.look).toEqual({ altitude: 30, azimuth: 180 });
+    for (let i = 0; i < 300; i++) aim.follow(fromAltAz({ altitude: 41, azimuth: 270 }, frame), frame, 0.016);
+    expect(aim.look.azimuth).toBeGreaterThan(240);
+    expect(aim.look.azimuth).toBeLessThan(262);
+  });
+
   it('follows simulated Android sensors', () => {
     const aim = new Aim();
     aim.mode = 'phone';
