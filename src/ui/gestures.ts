@@ -29,6 +29,12 @@ export function onGesture(element: HTMLElement, handlers: Handlers): void {
 
   element.addEventListener('pointerdown', (event) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    if (event.isPrimary && fingers.size > 0) {
+      // A first finger means any others are gone, even if the phone never said they lifted.
+      if (pinching) handlers.pinchEnd?.();
+      pinching = false;
+      fingers.clear();
+    }
     fingers.set(event.pointerId, { x: event.clientX, y: event.clientY });
     if (fingers.size === 1) {
       startX = event.clientX;

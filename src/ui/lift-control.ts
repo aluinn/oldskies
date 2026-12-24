@@ -43,6 +43,7 @@ export class LiftControl {
   }
 
   goTo(target: 0 | 1): void {
+    this.held = null;
     this.target = target;
     if (!this.calm || this.value === target) return;
     this.value = target;

@@ -28,6 +28,17 @@ describe('pulling back and coming home', () => {
     expect(lift.value).toBe(0);
   });
 
+  it('still answers the button if a pinch was cut short and never let go', () => {
+    const lift = new LiftControl();
+    lift.goTo(1);
+    run(lift, 5);
+    lift.grab();
+    lift.pinch(1.3);
+    lift.goTo(0);
+    run(lift, 5);
+    expect(lift.value).toBe(0);
+  });
+
   it('does the same from a button', () => {
     const lift = new LiftControl();
     lift.toggle();
