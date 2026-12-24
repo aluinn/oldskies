@@ -2,6 +2,7 @@ import './style.css';
 import { App } from './app';
 import { PLANETS, type Planet } from './astro/planets';
 import { CREDITS, SIMPLIFIED } from './data/simplified';
+import { keepForOffline } from './offline';
 import { AlignPanel } from './ui/align-panel';
 import { button, el } from './ui/dom';
 import { FinderArrow } from './ui/finder-arrow';
@@ -14,6 +15,8 @@ import { startSensors, type SensorResult } from './ui/phone-sensors';
 import { createStartScreen } from './ui/start-screen';
 import { TimeBar } from './ui/time-bar';
 import { ViewStrip } from './ui/view-strip';
+
+keepForOffline();
 
 const find = <T extends Element>(selector: string): T => document.querySelector<T>(selector)!;
 
