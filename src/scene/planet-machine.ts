@@ -7,6 +7,7 @@ import { add, length, scale, sub, type Vec3 } from '../astro/vec';
 import { ArrowLine } from './arrow';
 import { Marker } from './marker';
 import type { NamedRing } from './ring-label';
+import { Rails } from './rails';
 import { Ring } from './ring';
 
 export interface MachineLook {
@@ -40,6 +41,7 @@ export class PlanetMachine {
   private readonly yearArrow = new ArrowLine();
   private readonly planetArrow = new ArrowLine();
   private readonly pivot = new Marker('ring', 3.2);
+  private readonly rails = new Rails();
   /** The pull at evenly spaced times round the orbit, so you can see it grow and shrink. */
   private readonly fan = Array.from({ length: FAN }, () => new ArrowLine(0.6));
   private paths: { year: OrbitPath; planet: OrbitPath; around: number } | null = null;
@@ -53,6 +55,7 @@ export class PlanetMachine {
       this.yearArrow.object,
       this.planetArrow.object,
       this.pivot.object,
+      this.rails.object,
       ...this.fan.map((arrow) => arrow.object),
     );
   }
@@ -130,6 +133,9 @@ export class PlanetMachine {
     const earthFits = pullFits(scale(earthToSun, -1), this.planet);
     this.yearArrow.place(at(arrows.earth.tail), at(arrows.earth.head), arms * (earthFits ? 1 : 1 - toNewton), nearby);
     this.planetArrow.place(at(arrows.planet.tail), at(arrows.planet.head), arms, nearby);
+    // The rails are only there while the arrows slide. Mercury's and Venus's arrows never do.
+    const sliding = inner ? 0 : Math.sin(Math.PI * toCopernicus);
+    this.rails.place(earthToSun, sunToPlanet, size, arms * sliding, nearby);
     this.fanOut(at, arms * Math.max(0, toNewton * 2 - 1) * look.lift * 0.4, nearby);
     // The pivot the small circle turns on. In Copernicus the Sun takes its place.
     const pivot = inner ? planetCircle.centre : yearCircle.centre;
