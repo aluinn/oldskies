@@ -6,7 +6,7 @@ import { BELOW_GROUND, rgb, shared, SKY_RADIUS } from './shared';
 export const PLANET_COLOUR: Record<Planet, string> = {
   Mercury: '#d2c8bb',
   Venus: '#fff4d8',
-  Mars: '#ff9a66',
+  Mars: '#ff9058',
   Jupiter: '#f6e3c2',
   Saturn: '#ead7a0',
 };
@@ -57,7 +57,7 @@ export class PlanetDots {
           float radius = mix(2.3, 3.4, vGlow);
           float core = 1.0 - smoothstep(radius - 0.7, radius + 0.7, r);
           float halo = exp(-r / mix(3.2, 6.5, vGlow)) * (1.0 - smoothstep(vSize * 0.3, vSize * 0.5, r));
-          vec3 light = mix(vColour, vec3(1.0), 0.35 * core) * core + vColour * halo * mix(0.35, 0.6, vGlow);
+          vec3 light = mix(vColour, vec3(1.0), 0.12 * core) * core + vColour * halo * mix(0.35, 0.55, vGlow) * (1.0 - core);
           gl_FragColor = vec4(light * vDim, 1.0);
         }
       `,

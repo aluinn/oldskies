@@ -1,34 +1,29 @@
-import { MakeTime } from 'astronomy-engine';
-import { Vector3 } from 'three';
 import './style.css';
-import { horizonFrame, LONDON, type AltAz } from './astro/horizon';
-import { STARS } from './astro/stars';
-import { createBackdrop } from './scene/backdrop';
-import { lookFov, lookRotation } from './scene/pose';
-import { shared } from './scene/shared';
-import { Stage } from './scene/stage';
-import { createStarField } from './scene/star-field';
+import { App } from './app';
 import { dragLook } from './ui/drag-look';
+import { findPlace } from './ui/location';
 
-const canvas = document.querySelector<HTMLCanvasElement>('#sky')!;
-const stage = new Stage(canvas);
-stage.scene.add(createBackdrop(), createStarField(STARS));
+const find = <T extends Element>(selector: string): T => document.querySelector<T>(selector)!;
 
-let look: AltAz = { altitude: 30, azimuth: 180 };
+const canvas = find<HTMLCanvasElement>('#sky');
+const app = new App(canvas, find<HTMLElement>('#labels'));
+app.faceFocus();
+
 canvas.addEventListener('pointermove', (event) => {
   if (!event.buttons) return;
-  look = dragLook(look, event.movementX, event.movementY, stage.camera.fov, stage.height);
+  const { camera, height } = app.stage;
+  app.look = dragLook(app.look, event.movementX, event.movementY, camera.fov, height);
 });
 
-function frame(): void {
-  const horizon = horizonFrame(MakeTime(new Date()), LONDON);
-  shared.uZenith.value.set(horizon.up.x, horizon.up.y, horizon.up.z);
-  stage.aim({
-    position: new Vector3(),
-    rotation: lookRotation(look, horizon),
-    fov: lookFov(stage.width, stage.height),
-  });
-  stage.render();
-  requestAnimationFrame(frame);
+void findPlace().then(({ place }) => {
+  app.place = place;
+});
+
+function loop(): void {
+  app.frame();
+  requestAnimationFrame(loop);
 }
-frame();
+loop();
+
+// Lets the owner poke at the app from the browser console while developing.
+if (import.meta.env.DEV) Object.assign(window, { oldskies: app });
