@@ -1,5 +1,7 @@
 import './style.css';
 import { App } from './app';
+import { PLANETS, type Planet } from './astro/planets';
+import { CREDITS, SIMPLIFIED } from './data/simplified';
 import { AlignPanel } from './ui/align-panel';
 import { button, el } from './ui/dom';
 import { FinderArrow } from './ui/finder-arrow';
@@ -7,6 +9,7 @@ import { onGesture, type Handlers } from './ui/gestures';
 import { findPlace } from './ui/location';
 import { Menu, type MenuItem } from './ui/menu';
 import { Notice } from './ui/notice';
+import { Reader } from './ui/reader';
 import { startSensors, type SensorResult } from './ui/phone-sensors';
 import { createStartScreen } from './ui/start-screen';
 import { TimeBar } from './ui/time-bar';
@@ -81,17 +84,39 @@ const swiping: Handlers = {
 };
 const liftButton = button('Pull back', () => lift.toggle());
 /** Dragging the sky looks around, unless pointing the phone already does that. */
-const lookByHand = () => app.aim.aligning || (app.aim.mode === 'hand' && lift.target === 0);
+const lookByHand = () => app.aim.aligning || (app.aim.mode === 'hand' && lift.target === 0 && !strip.clean);
 /** What one finger on the sky is doing. From above, it is decided by which way it first moves. */
 let doing: 'looking' | 'undecided' | 'swiping' | 'tilting' = 'looking';
 let pinched = 1;
 
-const menu = new Menu((): MenuItem[] => [
-  app.aim.mode === 'phone'
-    ? { text: 'Look around by hand', run: () => void (app.aim.mode = 'hand') }
-    : { text: 'Point my phone at the sky', hint: 'Asks to use the motion sensors', run: () => void usePhone() },
-  { text: 'Line up with the Moon', hint: 'Fixes a compass that is a few degrees out', run: startAligning },
-]);
+/** Hide the controls for a screen recording. The view's name and its honest note stay. */
+function setClean(on: boolean): void {
+  if (strip.clean === on) return;
+  strip.clean = on;
+  strip.read(false);
+  document.body.classList.toggle('clean', on);
+  if (on) notice.say('Swipe anywhere. Tap to bring the controls back.', 2.5);
+}
+addEventListener('keydown', (event) => event.key === 'Escape' && setClean(false));
+
+const reader = new Reader();
+const menu = new Menu(
+  (): MenuItem[] => [
+    app.aim.mode === 'phone'
+      ? { text: 'Look around by hand', run: () => void (app.aim.mode = 'hand') }
+      : { text: 'Point my phone at the sky', hint: 'Asks to use the motion sensors', run: () => void usePhone() },
+    { text: 'Line up with the Moon', hint: 'Fixes a compass that is a few degrees out', run: startAligning },
+    { text: 'Hide the controls', hint: 'For recording the screen', run: () => setClean(true) },
+    { text: 'What is simplified', run: () => reader.open('What is simplified', SIMPLIFIED) },
+    { text: 'Credits and privacy', run: () => reader.open('Credits and privacy', CREDITS) },
+  ],
+  () => ({
+    title: 'Watch',
+    names: [...PLANETS],
+    chosen: app.focus,
+    pick: (name) => app.watch(name as Planet),
+  }),
+);
 
 const finder = new FinderArrow(() => app.aim.turnTo(app.wanted.direction, app.horizon));
 
@@ -105,6 +130,7 @@ find('#ui').append(
   deck,
   alignPanel.element,
   menu.sheet,
+  reader.sheet,
   notice.element,
   createStartScreen({ usePhone: () => void usePhone(), useHand: () => void usePlace() }),
 );
@@ -122,7 +148,7 @@ onGesture(canvas, {
     else app.aim.drag(dx, dy, app.stage.camera.fov, app.stage.height);
   },
   end: (speedX, speedY) => doing === 'swiping' && swiping.end?.(speedX, speedY),
-  tap: (x, y) => app.watchNearest(x, y),
+  tap: (x, y) => (strip.clean ? setClean(false) : app.watchNearest(x, y)),
   pinchStart: () => lift.grab(),
   pinch: (ratio) => lift.pinch((pinched = ratio)),
   pinchEnd: () => lift.release(pinched),
@@ -137,7 +163,7 @@ function step(seconds: number): void {
   timeBar.update(app.focus);
   const running = 'While time runs, the sky holds still and the Moon is hidden.';
   strip.update(swipe.position, app.focus, app.clock.playing ? running : '');
-  finder.show(lift.value > 0.02 ? null : app.arrow({ side: 52, top: 90, bottom: app.deckHeight + 60 }), app.wanted.name);
+  finder.show(lift.value > 0.02 || strip.clean ? null : app.arrow({ side: 52, top: 90, bottom: app.deckHeight + 60 }), app.wanted.name);
   const action = lift.isUp ? 'Back to Earth' : 'Pull back';
   if (liftButton.textContent !== action) liftButton.textContent = action;
   canvas.style.opacity = String(lift.fade);

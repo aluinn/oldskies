@@ -22,6 +22,8 @@ export class ViewStrip {
   private offsets: number[] = [];
   private shown = -1;
   private about: Planet | null = null;
+  /** While recording, only the name you are on is shown. */
+  clean = false;
 
   constructor(private readonly goTo: (view: number) => void) {
     this.names = VIEWS.map((view, i) => {
@@ -78,7 +80,7 @@ export class ViewStrip {
     this.row.firstElementChild!.setAttribute('style', `transform: translateX(${(-x).toFixed(1)}px)`);
     this.names.forEach((name, i) => {
       const distance = Math.min(1, Math.abs(i - position));
-      name.style.opacity = (1 - 0.68 * distance).toFixed(3);
+      name.style.opacity = (1 - (this.clean ? 1 : 0.68) * distance).toFixed(3);
     });
 
     const now = Math.round(Math.max(0, Math.min(VIEWS.length - 1, position)));

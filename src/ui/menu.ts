@@ -11,14 +11,34 @@ export class Menu {
   readonly toggle: HTMLButtonElement;
   readonly sheet = el('section', { class: 'sheet menu', label: 'Menu', attributes: { hidden: '' } });
 
-  constructor(private readonly items: () => MenuItem[]) {
+  /** choices: a row of names to pick from, shown first. */
+  constructor(
+    private readonly items: () => MenuItem[],
+    private readonly choices: () => { title: string; names: string[]; chosen: string; pick: (name: string) => void },
+  ) {
     this.toggle = button('Menu', () => (this.sheet.hidden ? this.open() : this.close()), 'quiet');
     this.toggle.setAttribute('aria-expanded', 'false');
     addEventListener('keydown', (event) => event.key === 'Escape' && this.close());
   }
 
   private open(): void {
+    const { title, names, chosen, pick } = this.choices();
     this.sheet.replaceChildren(
+      el('p', { class: 'small', text: title }),
+      el(
+        'div',
+        { class: 'choices', label: title, attributes: { role: 'group' } },
+        ...names.map((name) =>
+          el('button', {
+            text: name,
+            attributes: { 'aria-pressed': String(name === chosen) },
+            onClick: () => {
+              this.close();
+              pick(name);
+            },
+          }),
+        ),
+      ),
       ...this.items().map(({ text, hint, run }) => {
         const row = el('button', {
           class: 'row',
