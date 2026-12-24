@@ -98,8 +98,8 @@ export class PlanetMachine {
         : [inner ? 'deferent' : 'epicycle', inner ? 'epicycle' : 'deferent'];
     const at = (v: Vec3) => scale(v, look.size);
     return [
-      { name: year, points: this.paths.year.points, centre: at(yearCircle.centre), turn: yearCircle.turn, size: look.size, across: 0.76 },
-      { name: planet, points: this.paths.planet.points, centre: at(planetCircle.centre), turn: planetCircle.turn, size: look.size, across: 0.08, below: true },
+      { role: 'year', name: year, points: this.paths.year.points, centre: at(yearCircle.centre), turn: yearCircle.turn, size: look.size, across: 0.76 },
+      { role: 'planet', name: planet, points: this.paths.planet.points, centre: at(planetCircle.centre), turn: planetCircle.turn, size: look.size, across: 0.08, below: true },
     ];
   }
 

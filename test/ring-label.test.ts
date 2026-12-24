@@ -11,7 +11,7 @@ const circle = Array.from({ length: 121 }, (_, i) => {
   return vec(Math.cos(angle), Math.sin(angle), 0);
 });
 const ring = (across: number): NamedRing => ({
-  name: 'ring', points: circle, centre: vec(0, 0, 0), turn: 0, size: 2, across,
+  role: 'ring', name: 'ring', points: circle, centre: vec(0, 0, 0), turn: 0, size: 2, across,
 });
 
 const area = { width: 390, height: 844, left: 0, top: 0, bottom: 844 };
@@ -44,6 +44,15 @@ describe('naming a ring', () => {
     expect(Math.abs(moved.x - 234)).toBeGreaterThan(60);
     // The way is clear again, but hopping back would only distract.
     expect(spots.find(ring(0.6), camera, area, anywhere)!.x).toBeCloseTo(moved.x);
+  });
+
+  it('fades a name in after it has moved', () => {
+    const spots = new RingSpots();
+    spots.find(ring(0.6), camera, area, anywhere);
+    expect(spots.fadeIn('ring', 0.1)).toBeCloseTo(0.4);
+    expect(spots.fadeIn('ring', 1)).toBe(1);
+    spots.find(ring(0.6), camera, area, (at) => Math.abs(at.x - 234) > 60);
+    expect(spots.fadeIn('ring', 0.1)).toBeCloseTo(0.4);
   });
 
   it('leaves the name off when nowhere is clear', () => {

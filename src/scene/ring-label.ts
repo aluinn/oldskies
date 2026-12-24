@@ -4,6 +4,8 @@ import { project, type ScreenPoint } from './pose';
 
 /** A ring somewhere in the scene, and what to call it. */
 export interface NamedRing {
+  /** Which ring this is. Its name changes from view to view, but the ring is the same one. */
+  role: string;
   name: string;
   points: Vec3[];
   centre: Vec3;
@@ -58,6 +60,7 @@ const ELSEWHERE = Array.from({ length: 13 }, (_, i) => 0.06 + i * 0.06);
 /** Remembers where each ring's name went, so that names do not hop about from frame to frame. */
 export class RingSpots {
   private readonly kept = new Map<string, number>();
+  private readonly shown = new Map<string, number>();
 
   /**
    * Try the last place, then the preferred one, then anywhere that is clear. Returns null when
@@ -66,12 +69,21 @@ export class RingSpots {
   find(ring: NamedRing, camera: PerspectiveCamera, area: LabelArea, clear: (at: ScreenPoint) => boolean): ScreenPoint | null {
     const { width, height, left, top, bottom } = area;
     const drawn = ringOnScreen(ring, camera, width, height);
-    for (const across of [this.kept.get(ring.name) ?? ring.across, ring.across, ...ELSEWHERE]) {
+    for (const across of [this.kept.get(ring.role) ?? ring.across, ring.across, ...ELSEWHERE]) {
       const spot = crossing(drawn, left + across * (width - left), top, bottom);
       if (!spot || !clear(spot)) continue;
-      this.kept.set(ring.name, across);
+      if (this.kept.get(ring.role) !== across) this.shown.set(ring.role, 0);
+      this.kept.set(ring.role, across);
       return spot;
     }
+    this.shown.set(ring.role, 0);
     return null;
+  }
+
+  /** From 0 to 1. A name that has had to move fades in at its new place. */
+  fadeIn(role: string, seconds: number): number {
+    const shown = Math.min(1, (this.shown.get(role) ?? 0) + seconds * 4);
+    this.shown.set(role, shown);
+    return shown;
   }
 }

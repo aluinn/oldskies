@@ -21,6 +21,8 @@ export interface OverviewLook {
   lift: number;
   /** How much machinery is showing. */
   machine: number;
+  /** Below 1, everything but the watched planet, the Sun and Earth is drawn more faintly. */
+  stepBack: number;
   nearby: number;
   /** Whole days around now, and which one is now, for the path through space. */
   track: TrackPoint[];
@@ -74,10 +76,10 @@ export class Overview {
     const sunSize = size * drawnSize('Sun', watched, toCopernicus);
     const sunAt = scale(sky.earthToSun, sunSize);
     this.show('Sun', this.sun, sunAt, up * machine * insideSky(sunAt));
-    this.drawSunRing(sky.earthToSun, date, sunSize, look, up * machine);
+    this.drawSunRing(sky.earthToSun, date, sunSize, look, up * machine * look.stepBack);
     PLANETS.forEach((planet, i) => {
       const at = scale(sky.earthToPlanet[planet], size * drawnSize(planet, watched, toCopernicus));
-      const strength = planet === watched ? 1 : 0.75;
+      const strength = planet === watched ? 1 : 0.75 * look.stepBack;
       this.show(planet, this.bodies[i], at, up * machine * strength * roomFor(planet, watched, size, toCopernicus));
     });
   }

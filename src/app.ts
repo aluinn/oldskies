@@ -209,7 +209,7 @@ export class App {
     this.sun.update(this.sky.earthToSun, this.sky.earthToSun, stage.camera, stage.height, 1 - lift);
     this.moon.update(this.sky.toMoon, this.sky.earthToSun, stage.camera, stage.height, this.moonShown * (1 - lift));
     this.updateTrail();
-    this.updateMachines();
+    this.updateMachines(seconds);
     this.placeLabels();
     stage.render();
   }
@@ -231,7 +231,7 @@ export class App {
     return this.trackFocus().between(Math.max(from, offset - 220), Math.min(to, offset + 220));
   }
 
-  private updateMachines(): void {
+  private updateMachines(seconds: number): void {
     const { clock, focus } = this;
     const { position, fade } = this.swipe;
     const blend = blendAt(position);
@@ -241,6 +241,8 @@ export class App {
     const units = unitsFor(this.focus);
     const showing = Math.min(1, blend.machine * 2.5) * fade;
     const away = this.stage.camera.position.length();
+    // The other planets step back while the watched one's arrows change places.
+    const stepBack = 1 - 0.7 * Math.sin(Math.PI * toCopernicus);
     let named: { machine: PlanetMachine; look: MachineLook } | null = null;
     for (const machine of this.machines) {
       const { planet } = machine;
@@ -254,7 +256,7 @@ export class App {
         size,
         watched,
         // The others only appear from above, and only when they fit inside the drawn sky.
-        alpha: showing * (watched ? 1 : 0.7 * lift * roomFor(planet, this.focus, units, toCopernicus)),
+        alpha: showing * (watched ? 1 : 0.7 * stepBack * lift * roomFor(planet, this.focus, units, toCopernicus)),
         // Arriving from the bare sky, the circles are drawn on, starting at the planet.
         drawn: Math.min(1, Math.max(0, position)),
         nearby: Math.max(length(this.sky.earthToPlanet[planet]) * size * (1 - lift), away * 0.95),
@@ -274,11 +276,12 @@ export class App {
       size: units,
       lift,
       machine: showing,
+      stepBack,
       nearby: away * 0.95,
       track: this.trailPoints(),
       today: this.clock.offset,
     });
-    if (named) this.nameRings(named.machine, named.look);
+    if (named) this.nameRings(named.machine, named.look, seconds);
   }
 
   /** Where the names of planets are on screen, roughly, so that other names can avoid them. */
@@ -292,17 +295,21 @@ export class App {
       .map(({ name, at }) => box(name, at));
   }
 
-  /** Name the circles once the view has settled. Half way through a swipe they have no name. */
-  private nameRings(machine: PlanetMachine, look: MachineLook): void {
+  /**
+   * Name the circles. A name rides along with its circle as you swipe and changes half way over,
+   * which is how you see that the epicycle has become Earth's orbit.
+   */
+  private nameRings(machine: PlanetMachine, look: MachineLook, seconds: number): void {
     const { camera, width, height } = this.stage;
     const { position } = this.swipe;
-    const settled = Math.max(0, 1 - Math.abs(position - Math.round(position)) * 5);
-    const showing = look.alpha > 0.05 && settled > 0;
+    const fromHalfWay = Math.abs(position - Math.floor(position) - 0.5);
+    const named = Math.max(0, Math.min(1, (fromHalfWay - 0.04) * 9)) * look.drawn;
+    const showing = look.alpha > 0.05;
     // Seen edge on, a name sits over or under its line. From above, it sits beside it.
     const beside = this.lift.value;
     const used = new Set<string>();
     const { left, bottom } = this.covered;
-    const area = { width, height, left, top: Math.min(90, height * 0.12), bottom: height - bottom - 12 };
+    const area = { width, height, left, top: Math.min(90, height * 0.12), bottom: height - (bottom > 0 ? bottom + 52 : 12) };
     const taken = this.namesInTheWay();
     // From above, keep names off the arrows as well.
     const { yearArrow, planetArrow } = machine.machine ?? {};
@@ -325,7 +332,7 @@ export class App {
       if (!spot) continue;
       used.add(ring.name);
       taken.push(boxAt(spot));
-      this.labels.place(ring.name, 'machine', spot, look.alpha * settled * 0.9, dx, dy);
+      this.labels.place(ring.name, 'machine', spot, look.alpha * named * this.ringSpots.fadeIn(ring.role, seconds) * 0.9, dx, dy);
     }
     this.labels.hideOthers('machine', used);
   }
