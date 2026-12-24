@@ -175,8 +175,18 @@ canvas.addEventListener('wheel', (event) => {
   lift.wheel(event.deltaY);
 }, { passive: false });
 
+/** Said once, the first time a machine is seen edge on from Earth. */
+let hinted = false;
+function hintToPullBack(): void {
+  if (lift.isUp) hinted = true;
+  if (hinted || strip.clean || Math.abs(swipe.position - 1) > 0.02) return;
+  hinted = true;
+  notice.say('You are inside the machine, so its circles look flat. Pull back to see them.', 6);
+}
+
 function step(seconds: number): void {
   app.frame(seconds);
+  hintToPullBack();
   timeBar.update(app.focus);
   strip.update(swipe.position, app.focus, app.clock.playing);
   finder.show(lift.value > 0.02 || strip.clean ? null : app.arrow({ left: app.covered.left, side: 52, top: 80, bottom: app.covered.bottom + 62 }), app.wanted.name);
