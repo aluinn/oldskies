@@ -32,8 +32,8 @@ export class ArrowLine {
           bool outerEnd = (vAlong < 0.0 && vPart.x < 0.001) || (vAlong > vLength && vPart.y > 0.999);
           if (over > 0.6 && !outerEnd) discard;
           float off = over > 0.6 ? length(vec2(over, vAcross)) : abs(vAcross);
-          float along = mix(vPart.x, vPart.y, t) * 400.0;
-          gl_FragColor = vec4(styledRod(off, vAcross, along, vNearness) * uAlpha * vDim, 1.0);
+          float part = mix(vPart.x, vPart.y, t);
+          gl_FragColor = vec4(styledRod(off, vAcross, part * 400.0, vNearness, 1.0 - part) * uAlpha * vDim, 1.0);
         }
       `,
     });

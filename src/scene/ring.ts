@@ -65,7 +65,7 @@ export class Ring {
             float dots = smoothstep(0.3, 0.5, abs(fract(turn * 90.0) - 0.5) * 2.0);
             vec3 colour = styleColour() * line(off, 0.35) * dots;
           #else
-            vec3 colour = uWeight < 0.5 ? styleColour() * line(off, 0.5) * 0.75 : styledRing(off, -vAcross, turn, turn - uCarried * uTurning, perPixel, vNearness);
+            vec3 colour = uWeight < 0.5 ? styleColour() * line(off, 0.5) * 0.75 : styledRing(off, -vAcross, turn, turn - uCarried * uTurning, perPixel, vNearness, away);
           #endif
           gl_FragColor = vec4(colour * shown, 1.0);
         }

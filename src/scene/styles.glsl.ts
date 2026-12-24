@@ -1,10 +1,10 @@
 /**
  * Four ways to draw the same line, one per century. A line can be part way between two of them,
- * so a brass circle turns into an ink one as it slides across.
+ * so a brass circle turns into an ink one as it slides across, starting from the planet.
  *
  * Each style takes: off, distance from the middle of the line in pixels; side, the same but
  * negative on the inside; turn, how far round from 0 to 1; perPixel, how much turn one pixel
- * covers; near, a little over 1 for the closer parts.
+ * covers; near, a little over 1 for the closer parts; from, how late a new style gets here.
  */
 export const STYLES = /* glsl */ `
   uniform vec4 uStyle;
@@ -76,25 +76,37 @@ export const STYLES = /* glsl */ `
     return COLD * (line(off, 0.32) * 0.5 + 0.10 * exp(-off / 2.0));
   }
 
-  vec3 styledRing(float off, float side, float turn, float ticks, float perPixel, float near) {
+  // A new style does not fade in everywhere at once. It runs along the line, starting where
+  // from is 0 and arriving where it is 1, so each part is always cleanly one or the other.
+  vec4 styleAt(float from) {
+    float place = dot(uStyle, vec4(0.0, 1.0, 2.0, 3.0));
+    float before = min(floor(place), 2.0);
+    float changed = clamp(((place - before) * 1.2 - from) / 0.2, 0.0, 1.0);
+    vec4 which = vec4(0.0, 1.0, 2.0, 3.0) - before;
+    return vec4(equal(which, vec4(0.0))) * (1.0 - changed) + vec4(equal(which, vec4(1.0))) * changed;
+  }
+
+  vec3 styledRing(float off, float side, float turn, float ticks, float perPixel, float near, float from) {
+    vec4 style = styleAt(from);
     vec3 sum = vec3(0.0);
-    if (uStyle.x > 0.0) sum += uStyle.x * brassRing(off, side, ticks, perPixel, near);
-    if (uStyle.y > 0.0) sum += uStyle.y * inkRing(off, side, turn, perPixel, near);
-    if (uStyle.z > 0.0) sum += uStyle.z * engravedRing(off, side, turn, perPixel, near);
-    if (uStyle.w > 0.0) sum += uStyle.w * lightRing(off, near);
+    if (style.x > 0.0) sum += style.x * brassRing(off, side, ticks, perPixel, near);
+    if (style.y > 0.0) sum += style.y * inkRing(off, side, turn, perPixel, near);
+    if (style.z > 0.0) sum += style.z * engravedRing(off, side, turn, perPixel, near);
+    if (style.w > 0.0) sum += style.w * lightRing(off, near);
     return sum;
   }
 
   // The straight arms: a brass rod, an ink stroke, an engraved double line.
-  vec3 styledRod(float off, float side, float along, float near) {
+  vec3 styledRod(float off, float side, float along, float near, float from) {
+    vec4 style = styleAt(from);
     float brass = max(line(off, 0.5), max(line(abs(off - 2.1 * near), 0.4), 0.28 * line(off, 2.1 * near)));
     float rough = noise(vec2(along * 0.12, 5.0)) * 0.9 + noise(vec2(along * 0.6, side)) * 0.5;
     float ink = line(off, near * (0.7 + rough * 0.8));
     float plate = max(line(abs(side - 1.2), 0.32), line(abs(side + 1.2), 0.32));
-    return uStyle.x * mix(BRASS_DARK, BRASS_LIGHT, 0.75) * brass
-      + uStyle.y * INK * ink
-      + uStyle.z * PLATE * plate
-      + uStyle.w * COLD * line(off, 0.3) * 0.5;
+    return style.x * mix(BRASS_DARK, BRASS_LIGHT, 0.75) * brass
+      + style.y * INK * ink
+      + style.z * PLATE * plate
+      + style.w * COLD * line(off, 0.3) * 0.5;
   }
 
   vec3 styleColour() {
