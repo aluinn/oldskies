@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { fromAltAz, horizonFrame, LONDON } from '../src/astro/horizon';
 import { MakeTime } from 'astronomy-engine';
 import { lookRotation } from '../src/scene/pose';
-import { Aim } from '../src/ui/aim';
+import { Aim, SIT_HIGH } from '../src/ui/aim';
 
 const frame = horizonFrame(MakeTime(new Date('2027-01-10T01:00:00Z')), LONDON);
 const facing = (altitude: number, azimuth: number) => lookRotation({ altitude, azimuth }, frame);
@@ -23,7 +23,7 @@ describe('aiming', () => {
     expect(aim.look.azimuth).toBeLessThan(200);
     for (let i = 0; i < 200; i++) aim.rotation(frame, 0.016);
     expect(aim.look.azimuth).toBeCloseTo(250, 0);
-    expect(aim.look.altitude).toBeCloseTo(50, 0);
+    expect(aim.look.altitude).toBeCloseTo(50 - SIT_HIGH, 0);
   });
 
   it('follows simulated Android sensors', () => {

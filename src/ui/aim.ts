@@ -7,6 +7,9 @@ import { dragLook } from './drag-look';
 import type { SensorSample } from './phone-sensors';
 import { loadOffset, saveOffset } from './saved-offset';
 
+/** When turning to something, leave it this many degrees above the middle, clear of the controls. */
+export const SIT_HIGH = 11;
+
 /** Decides which way you are facing: by dragging, or by pointing the phone. */
 export class Aim {
   mode: 'hand' | 'phone' = 'hand';
@@ -44,7 +47,8 @@ export class Aim {
   /** Turn towards something, when aiming by hand. */
   turnTo(direction: Vec3, frame: HorizonFrame, atOnce = false): void {
     if (this.mode === 'phone') return;
-    const target = toAltAz(direction, frame);
+    const at = toAltAz(direction, frame);
+    const target = { ...at, altitude: Math.max(-89, at.altitude - SIT_HIGH) };
     if (atOnce) this.look = target;
     this.goal = atOnce ? null : target;
   }
