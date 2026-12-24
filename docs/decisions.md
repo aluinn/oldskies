@@ -62,3 +62,12 @@ Choices made while building, where PROMPT.md left room. Each one is easy to chan
 - **How the grid's factor is worked out.** The Sun's true effect on lengths near it is about 1.5 km. The drawn bend is measured against that, which gives 20 to 200 million depending on the planet you watch.
 - **Mercury's turning orbit** shows 14 past trips, each turned back by 43 arcseconds a century times 100,000. That is about 3 degrees a trip. Mercury itself stays on its true orbit.
 - **Uranus and Neptune are never drawn**, in any view. They cannot be seen with the naked eye, and leaving them out everywhere keeps the sky the same in all four views.
+
+## Milestone 7: cards
+
+- **"More" opens the card in place** of the line and the time controls, so the sky stays in sight. It stays open while you swipe, so you can compare one card with the next.
+- **The note about what is simplified stays on screen** under the card.
+- **Einstein's third heading is "Take care", not "Trouble"**, because docs/history.md lists no trouble for him. It uses that slot to say the grid is only a picture.
+- **The start and the end have cards too.** "Sky" is about the Babylonians and the Greeks. "You" is about Kuhn and his critics.
+- **The last stop hides everything except the question** and four names. Picking a name takes you back to that view. No answer is marked as right.
+- **Left out:** the story about Alfonso the Wise, which is marked **check** in docs/history.md.
