@@ -1,5 +1,5 @@
 import { PerspectiveCamera, Quaternion, Vector3 } from 'three';
-import { add, dot, normalize, scale, vec, type Vec3 } from '../astro/vec';
+import { add, cross, dot, normalize, scale, vec, type Vec3 } from '../astro/vec';
 import { facing, type Pose } from './pose';
 
 /** The view from above: where it looks, how steeply and from how far. */
@@ -14,6 +14,8 @@ export interface Overlook {
   tilt: number;
   /** How many scene units fit across the screen at the target. */
   across: number;
+  /** Slide the whole picture, in scene units, without changing the angle. */
+  pan?: [right: number, up: number];
 }
 
 const POLE = vec(0, 0, 1);
@@ -37,10 +39,12 @@ export function overlookPose(view: Overlook, width: number, height: number): Pos
   const tilt = view.tilt * RADIANS;
   const pole = scale(POLE, view.side);
   const back = add(scale(view.ahead, -Math.cos(tilt)), scale(pole, Math.sin(tilt)));
-  const halfAcross = Math.tan((LIFTED_FOV * RADIANS) / 2) * Math.min(1, width / height);
+  const halfAcross = Math.tan((LIFTED_FOV * RADIANS) / 2) * (width / height);
   const distance = view.across / 2 / halfAcross;
-  const at = add(view.target, scale(back, distance));
   const up = add(scale(view.ahead, Math.sin(tilt)), scale(pole, Math.cos(tilt)));
+  const [panRight, panUp] = view.pan ?? [0, 0];
+  const pan = add(scale(cross(up, back), panRight), scale(up, panUp));
+  const at = add(add(view.target, pan), scale(back, distance));
   return {
     position: new Vector3(at.x, at.y, at.z),
     rotation: facing(scale(back, -1), up),

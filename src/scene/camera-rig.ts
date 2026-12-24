@@ -1,6 +1,7 @@
 import { drawnSize, reach } from '../astro/nesting';
 import { ORBIT_DAYS, type Planet } from '../astro/planets';
 import { add, dot, length, lerp, normalize, scale, sub, ZERO, type Vec3 } from '../astro/vec';
+import { EARTH_AHEAD, framePicture } from './framing';
 import { levelled, liftPose, overlookPose, sideOf } from './lift';
 import type { Pose } from './pose';
 
@@ -10,12 +11,15 @@ export const MACHINE_SIZE = 10;
 /** Scene units per astronomical unit when watching a planet. */
 export const unitsFor = (watched: Planet): number => MACHINE_SIZE / reach(watched).farthest;
 
-/** How wide a picture shows the whole orbit, in scene units. */
-export function widthFor(watched: Planet): number {
+/** The radius of the machine's biggest circle, in scene units: the orbit, or Earth's if larger. */
+export function radiusFor(watched: Planet): number {
   // Kepler's rule gives the size of an orbit from the length of its year.
   const orbit = (ORBIT_DAYS[watched] / ORBIT_DAYS.Earth) ** (2 / 3);
-  return 2.3 * Math.max(1, orbit) * unitsFor(watched);
+  return Math.max(1, orbit) * unitsFor(watched);
 }
+
+/** How wide a picture shows the whole orbit, in scene units. */
+export const widthFor = (watched: Planet): number => 2.3 * radiusFor(watched);
 
 export interface RigInput {
   ground: Pose;
@@ -70,15 +74,14 @@ export class CameraRig {
     this.lastSun = earthToSun;
     if (lift <= 0) return ground;
 
+    const { tilt } = this;
+    const { across, pan } = framePicture(
+      { wide: widthFor(watched) * this.widening, reach: radiusFor(watched) * this.widening, tilt },
+      width,
+      height,
+    );
     const above = overlookPose(
-      {
-        // Sit the picture above the controls: Earth lands a little over half way up the screen.
-        target: add(scale(ahead, -1.4), this.slide),
-        ahead,
-        side: sideOf(input.up),
-        tilt: this.tilt,
-        across: widthFor(watched) * this.widening,
-      },
+      { target: add(scale(ahead, -EARTH_AHEAD), this.slide), ahead, side: sideOf(input.up), tilt, across, pan },
       width,
       height,
     );
