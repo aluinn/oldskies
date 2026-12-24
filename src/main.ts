@@ -1,7 +1,7 @@
 import './style.css';
 import { App } from './app';
 import { AlignPanel } from './ui/align-panel';
-import { el } from './ui/dom';
+import { button, el } from './ui/dom';
 import { FinderArrow } from './ui/finder-arrow';
 import { onGesture, type Handlers } from './ui/gestures';
 import { findPlace } from './ui/location';
@@ -68,9 +68,10 @@ const timeBar = new TimeBar(app.clock, {
   jump: () => app.jumpToMars(!calm.matches),
 });
 
-const { swipe } = app;
-swipe.calm = calm.matches;
-calm.addEventListener('change', () => (swipe.calm = calm.matches));
+const { swipe, lift, rig } = app;
+const setCalm = () => (swipe.calm = lift.calm = calm.matches);
+setCalm();
+calm.addEventListener('change', setCalm);
 const strip = new ViewStrip((view) => swipe.goTo(view));
 
 const swiping: Handlers = {
@@ -78,9 +79,12 @@ const swiping: Handlers = {
   move: (_dx, _dy, totalX) => swipe.drag(totalX / app.stage.width),
   end: (speedX) => swipe.release(speedX / app.stage.width),
 };
+const liftButton = button('Pull back', () => lift.toggle());
 /** Dragging the sky looks around, unless pointing the phone already does that. */
-const lookByHand = () => app.aim.mode === 'hand' || app.aim.aligning;
-let swipingSky = false;
+const lookByHand = () => app.aim.aligning || (app.aim.mode === 'hand' && lift.target === 0);
+/** What one finger on the sky is doing. From above, it is decided by which way it first moves. */
+let doing: 'looking' | 'undecided' | 'swiping' | 'tilting' = 'looking';
+let pinched = 1;
 
 const menu = new Menu((): MenuItem[] => [
   app.aim.mode === 'phone'
@@ -94,7 +98,7 @@ const finder = new FinderArrow(() => app.aim.turnTo(app.wanted.direction, app.ho
 find('#ui').append(
   el('header', { class: 'top' }, menu.toggle),
   finder.element,
-  el('div', { class: 'deck' }, strip.element, timeBar.element),
+  el('div', { class: 'deck' }, el('div', { class: 'tools' }, timeBar.jump, liftButton), strip.element, timeBar.element),
   alignPanel.element,
   menu.sheet,
   notice.element,
@@ -103,23 +107,36 @@ find('#ui').append(
 
 onGesture(strip.row, swiping);
 onGesture(canvas, {
-  start: () => {
-    swipingSky = !lookByHand();
-    if (swipingSky) swiping.start?.();
-  },
+  start: () => (doing = lookByHand() ? 'looking' : 'undecided'),
   move: (dx, dy, totalX, totalY) => {
-    if (swipingSky) swiping.move?.(dx, dy, totalX, totalY);
+    if (doing === 'undecided') {
+      doing = lift.isUp && Math.abs(totalY) > Math.abs(totalX) ? 'tilting' : 'swiping';
+      if (doing === 'swiping') swiping.start?.();
+    }
+    if (doing === 'swiping') swiping.move?.(dx, dy, totalX, totalY);
+    else if (doing === 'tilting') rig.tilt = Math.max(6, Math.min(89, rig.tilt + dy * 0.22));
     else app.aim.drag(dx, dy, app.stage.camera.fov, app.stage.height);
   },
-  end: (speedX, speedY) => swipingSky && swiping.end?.(speedX, speedY),
+  end: (speedX, speedY) => doing === 'swiping' && swiping.end?.(speedX, speedY),
+  tap: (x, y) => app.watchNearest(x, y),
+  pinchStart: () => lift.grab(),
+  pinch: (ratio) => lift.pinch((pinched = ratio)),
+  pinchEnd: () => lift.release(pinched),
 });
+canvas.addEventListener('wheel', (event) => {
+  event.preventDefault();
+  lift.wheel(event.deltaY);
+}, { passive: false });
 
 function step(seconds: number): void {
   app.frame(seconds);
   timeBar.update(app.focus);
   const running = 'While time runs, the sky holds still and the Moon is hidden.';
   strip.update(swipe.position, app.focus, app.clock.playing ? running : '');
-  finder.show(app.arrow({ side: 52, top: 90, bottom: 300 }), app.wanted.name);
+  finder.show(lift.value > 0.02 ? null : app.arrow({ side: 52, top: 90, bottom: 310 }), app.wanted.name);
+  const action = lift.isUp ? 'Back to Earth' : 'Pull back';
+  if (liftButton.textContent !== action) liftButton.textContent = action;
+  canvas.style.opacity = String(lift.fade);
 }
 
 let last = performance.now();

@@ -69,6 +69,11 @@ body {
   color: var(--machine, var(--bone));
 }
 
+.label-body {
+  font: 17px/1 var(--names);
+  color: var(--bone);
+}
+
 .label-compass {
   font: 15px/1 var(--names);
   color: var(--dust);
@@ -322,6 +327,16 @@ button {
   background: linear-gradient(transparent, rgb(8 10 13 / 0.88) 70px);
 }
 
+.tools {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+
 .aligning .deck {
   display: none;
 }
@@ -415,12 +430,6 @@ button {
   border: 0;
   border-radius: 50%;
   background: var(--bone);
-}
-
-.jumps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 10px;
 }
 
 /* The four explanations */

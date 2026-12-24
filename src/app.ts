@@ -2,20 +2,22 @@ import { Vector3 } from 'three';
 import { Clock } from './astro/clock';
 import { fromAltAz, LONDON, toAltAz, type HorizonFrame, type Place } from './astro/horizon';
 import { findLandmark, landmarkDirection, type Landmark } from './astro/landmark';
-import { reach } from './astro/nesting';
+import { drawnSize } from './astro/nesting';
 import { PLANETS, type Planet } from './astro/planets';
 import { backwardIntervals, highestAfter, MARS_TURNS_BACK } from './astro/retrograde';
 import { horizonAt, skyAt, type Sky } from './astro/sky';
 import { STARS } from './astro/stars';
-import { Track } from './astro/track';
+import { Track, type TrackPoint } from './astro/track';
 import { add, length, normalize, scale, ZERO, type Vec3 } from './astro/vec';
 import { blendAt } from './astro/views';
 import { createBackdrop } from './scene/backdrop';
 import { Disc } from './scene/disc';
 import { PlanetDots } from './scene/planet-dots';
 import { PlanetMachine, type MachineLook } from './scene/planet-machine';
+import { CameraRig, unitsFor } from './scene/camera-rig';
 import { pointTowards, type EdgePointer, type Inset } from './scene/finder';
 import { lookFov, type ScreenPoint } from './scene/pose';
+import { Overview, roomFor } from './scene/overview';
 import { findRingSpot } from './scene/ring-label';
 import { shared, SKY_RADIUS } from './scene/shared';
 import { Stage } from './scene/stage';
@@ -23,13 +25,12 @@ import { SkyTrail } from './scene/sky-trail';
 import { createStarField } from './scene/star-field';
 import { Aim } from './ui/aim';
 import { Labels } from './ui/labels';
+import { LiftControl } from './ui/lift-control';
 import { Swipe } from './ui/swipe';
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-/** The watched planet's farthest reach is always drawn this big, inside the sky at 12.5. */
-const MACHINE_SIZE = 10;
 /** Room taken by the words and controls along the bottom, in pixels. Names fade out above it. */
-const DECK_HEIGHT = 285;
+const DECK_HEIGHT = 300;
 const NAMED_STARS = STARS.filter((star) => star.name);
 
 export class App {
@@ -39,6 +40,8 @@ export class App {
   readonly aim = new Aim();
   readonly clock = new Clock();
   readonly swipe = new Swipe();
+  readonly lift = new LiftControl();
+  readonly rig = new CameraRig();
   /** The thing being lined up with, while that is happening. */
   landmark: Landmark | null = null;
   sky: Sky;
@@ -48,7 +51,9 @@ export class App {
   private readonly moon = new Disc('moon');
   private readonly trail = new SkyTrail();
   private readonly machines = PLANETS.map((planet) => new PlanetMachine(planet));
+  private readonly overview = new Overview();
   private readonly labels: Labels;
+  private lastOffset = 0;
   private track: Track;
   private trailShown = 0;
   /** 1 normally. Drops to 0 while days run, when the Moon would only flash past. */
@@ -63,6 +68,7 @@ export class App {
       this.sun.object,
       this.moon.object,
       this.trail.object,
+      this.overview.object,
       ...this.machines.map((machine) => machine.object),
       this.dots.object,
     );
@@ -84,7 +90,34 @@ export class App {
     const days = (loop.end.getTime() - loop.start.getTime()) / 86_400_000;
     const middle = this.track.between(0, days).reduce((sum, p) => add(sum, normalize(p.earthToPlanet)), ZERO);
     this.aim.turnTo(middle, this.horizon);
+    this.rig.faceNext(middle);
     if (play) this.clock.play();
+  }
+
+  /** Tapping near a planet makes it the one whose machinery is shown. */
+  watchNearest(x: number, y: number): void {
+    let closest = 34;
+    let found: Planet | null = null;
+    const consider = (planet: Planet, at: ScreenPoint) => {
+      const distance = Math.hypot(at.x - x, at.y - y);
+      if (!at.inFront || distance >= closest) return;
+      closest = distance;
+      found = planet;
+    };
+    for (const planet of PLANETS) {
+      const direction = normalize(this.sky.earthToPlanet[planet]);
+      consider(planet, this.stage.toScreen(scale(direction, SKY_RADIUS)));
+      const body = this.overview.spots.get(planet);
+      if (body) consider(planet, this.stage.toScreen(body.at));
+    }
+    if (found) this.watch(found);
+  }
+
+  watch(planet: Planet): void {
+    if (planet === this.focus) return;
+    this.focus = planet;
+    this.rig.faceNext(this.sky.earthToPlanet[planet]);
+    this.aim.turnTo(this.sky.earthToPlanet[planet], this.horizon);
   }
 
   /** Keep the track that matches the chosen planet and the clock's fixed moment. */
@@ -133,6 +166,8 @@ export class App {
     const { clock } = this;
     clock.tick(seconds);
     this.swipe.tick(seconds);
+    this.lift.tick(seconds);
+    const lift = this.lift.value;
     this.sky = skyAt(clock.date, this.place);
     this.horizon = horizonAt(clock.anchor, this.place);
     if (clock.playing) this.aim.follow(this.sky.earthToPlanet[focus], this.horizon, seconds);
@@ -140,14 +175,31 @@ export class App {
     const { up } = this.horizon;
     shared.uZenith.value.set(up.x, up.y, up.z);
 
-    stage.aim({
-      position: new Vector3(),
-      rotation: this.aim.rotation(this.horizon, seconds),
-      fov: lookFov(stage.width, stage.height),
-    });
+    shared.uLift.value = lift;
+    const timeMoving = clock.offset !== this.lastOffset;
+    this.lastOffset = clock.offset;
+    stage.aim(
+      this.rig.pose({
+        ground: {
+          position: new Vector3(),
+          rotation: this.aim.rotation(this.horizon, seconds),
+          fov: lookFov(stage.width, stage.height),
+        },
+        up,
+        watched: focus,
+        toPlanet: this.sky.earthToPlanet[focus],
+        earthToSun: this.sky.earthToSun,
+        toCopernicus: blendAt(this.swipe.position).toCopernicus,
+        lift,
+        timeMoving,
+        seconds,
+        width: stage.width,
+        height: stage.height,
+      }),
+    );
     this.dots.update((planet) => this.sky.earthToPlanet[planet], focus);
-    this.sun.update(this.sky.earthToSun, this.sky.earthToSun, stage.camera, stage.height);
-    this.moon.update(this.sky.toMoon, this.sky.earthToSun, stage.camera, stage.height, this.moonShown);
+    this.sun.update(this.sky.earthToSun, this.sky.earthToSun, stage.camera, stage.height, 1 - lift);
+    this.moon.update(this.sky.toMoon, this.sky.earthToSun, stage.camera, stage.height, this.moonShown * (1 - lift));
     this.updateTrail();
     this.updateMachines();
     this.placeLabels();
@@ -162,31 +214,52 @@ export class App {
   }
 
   private updateTrail(): void {
+    this.trail.update(this.trailPoints(), this.clock.offset, this.trailShown);
+  }
+
+  /** At most about seven months each way, so a long span does not wrap the sky in string. */
+  private trailPoints(): TrackPoint[] {
     const { offset, from, to } = this.clock;
-    // At most about seven months each way, so a long span does not wrap the sky in string.
-    const points = this.trackFocus().between(Math.max(from, offset - 220), Math.min(to, offset + 220));
-    this.trail.update(points, offset, this.trailShown);
+    return this.trackFocus().between(Math.max(from, offset - 220), Math.min(to, offset + 220));
   }
 
   private updateMachines(): void {
     const { position, fade } = this.swipe;
     const blend = blendAt(position);
     shared.uStyle.value.set(...blend.style);
-    const size = MACHINE_SIZE / reach(this.focus).farthest;
+    const { toCopernicus } = blend;
+    const lift = this.lift.value;
+    const units = unitsFor(this.focus);
+    const showing = Math.min(1, blend.machine * 2.5) * fade;
+    const away = this.stage.camera.position.length();
     for (const machine of this.machines) {
-      const watched = machine.planet === this.focus;
+      const { planet } = machine;
+      const watched = planet === this.focus;
+      const size = units * drawnSize(planet, this.focus, toCopernicus);
       const look: MachineLook = {
-        toCopernicus: blend.toCopernicus,
+        toCopernicus,
         size,
-        alpha: watched ? Math.min(1, blend.machine * 2.5) * fade : 0,
+        watched,
+        // The others only appear from above, and only when they fit inside the drawn sky.
+        alpha: showing * (watched ? 1 : 0.7 * lift * roomFor(planet, this.focus, units, toCopernicus)),
         // Arriving from the bare sky, the circles are drawn on, starting at the planet.
         drawn: Math.min(1, Math.max(0, position)),
-        nearby: length(this.sky.earthToPlanet[machine.planet]) * size,
+        nearby: Math.max(length(this.sky.earthToPlanet[planet]) * size * (1 - lift), away * 0.95),
       };
       const { earthToSun, sunToPlanet } = this.sky;
       machine.update(this.clock.date, earthToSun, sunToPlanet[machine.planet], look);
       if (watched) this.nameRings(machine, look);
     }
+    this.overview.update(this.sky, this.clock.date, {
+      watched: this.focus,
+      toCopernicus,
+      size: units,
+      lift,
+      machine: showing,
+      nearby: away * 0.95,
+      track: this.trailPoints(),
+      today: this.clock.offset,
+    });
   }
 
   /** Name the circles once the view has settled. Half way through a swipe they have no name. */
@@ -196,10 +269,13 @@ export class App {
     const settled = Math.max(0, 1 - Math.abs(position - Math.round(position)) * 5);
     const used = new Set<string>();
     for (const ring of machine.names(look)) {
-      const spot = look.alpha > 0.05 && settled > 0 ? findRingSpot(ring, camera, width, height, 90, DECK_HEIGHT + 15) : null;
+      const spot = look.alpha > 0.05 && settled > 0 ? findRingSpot(ring, camera, width, height, 90, DECK_HEIGHT + 12) : null;
       if (!spot) continue;
       used.add(ring.name);
-      this.labels.place(ring.name, 'machine', spot, look.alpha * settled * 0.9, 0, ring.below ? 11 : -27);
+      // Seen edge on, the name sits over or under the line. From above, it sits beside it.
+      const beside = this.lift.value;
+      const dy = (ring.below ? 11 : -27) * (1 - beside) - 8 * beside;
+      this.labels.place(ring.name, 'machine', spot, look.alpha * settled * 0.9, 13 * beside, dy);
     }
     this.labels.hideOthers('machine', used);
   }
@@ -207,7 +283,9 @@ export class App {
   private placeLabels(): void {
     const { stage, labels, horizon } = this;
     const onSky = (direction: Vec3) => stage.toScreen(scale(normalize(direction), SKY_RADIUS));
-    const dimmed = (direction: Vec3) => (toAltAz(direction, horizon).altitude < 0 ? 0.4 : 1);
+    const lift = this.lift.value;
+    const ground = Math.max(0, 1 - lift * 3);
+    const dimmed = (direction: Vec3) => (toAltAz(direction, horizon).altitude < 0 ? 0.4 : 1) * ground;
     const taken: ScreenPoint[] = [];
     for (const planet of PLANETS) {
       const direction = this.sky.earthToPlanet[planet];
@@ -223,11 +301,35 @@ export class App {
       const at = onSky(star.direction);
       // A star gives up its name when a planet is close enough to need the room.
       const crowded = taken.some((p) => Math.abs(p.x - at.x) < 90 && Math.abs(p.y - at.y) < 40);
-      labels.place(star.name!, 'star', at, above && !crowded ? 0.5 : 0, 7, 3);
+      labels.place(star.name!, 'star', at, above && !crowded ? 0.5 * ground : 0, 7, 3);
     }
     COMPASS.forEach((name, i) => {
       const direction = fromAltAz({ altitude: 0, azimuth: i * 45 }, horizon);
-      labels.place(name, 'compass', onSky(direction), name.length === 1 ? 0.85 : 0.5, 0, 8);
+      labels.place(name, 'compass', onSky(direction), (name.length === 1 ? 0.85 : 0.5) * ground, 0, 8);
     });
+    this.nameFromAbove(onSky(this.sky.earthToPlanet[this.focus]));
+  }
+
+  /** From above there are two of the planet: where it is, and where it seems to be. */
+  private nameFromAbove(dot: ScreenPoint): void {
+    const { labels, overview, stage, focus, lift } = this;
+    const used = new Set<string>();
+    // Names go down in order of importance, and a name with no room is left off.
+    const order = [focus, 'Earth', 'Sun', ...PLANETS];
+    const taken: ScreenPoint[] = [];
+    for (const name of new Set(order)) {
+      const spot = overview.spots.get(name);
+      if (!spot) continue;
+      const at = stage.toScreen(spot.at);
+      if (taken.some((p) => Math.abs(p.y - at.y) < 19 && at.x - p.x < 100 && p.x - at.x < 60)) continue;
+      taken.push(at);
+      const text = name === 'Earth' ? 'Earth (you)' : name;
+      used.add(text);
+      labels.place(text, 'body', at, spot.alpha * (name === focus ? 1 : 0.75), 11, 4);
+    }
+    const seen = `${focus} on the sky`;
+    used.add(seen);
+    labels.place(seen, 'body', dot, Math.max(0, lift.value * 2 - 1), 13, -9);
+    labels.hideOthers('body', used);
   }
 }

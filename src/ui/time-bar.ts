@@ -32,7 +32,8 @@ export class TimeBar {
     attributes: { type: 'range', step: '0.1' },
   });
   private readonly span: HTMLButtonElement;
-  private readonly now: HTMLButtonElement;
+  /** One button with two jobs: go and see Mars turn back, or come back to now. */
+  readonly jump: HTMLButtonElement;
   private tinted = '';
   private wasPlaying: boolean | null = null;
 
@@ -42,7 +43,7 @@ export class TimeBar {
   ) {
     this.play = el('button', { class: 'play', onClick: () => (clock.playing ? clock.pause() : clock.play()) });
     this.span = button('', () => clock.nextSpan(), 'quiet span');
-    this.now = button('Back to now', goLive, 'quiet');
+    this.jump = button('', () => (clock.live ? jump() : goLive()));
     this.slider.addEventListener('input', () => clock.scrub(Number(this.slider.value)));
     this.slider.addEventListener('change', () => clock.release());
     this.slider.addEventListener('keydown', (event) => {
@@ -56,7 +57,6 @@ export class TimeBar {
       { class: 'time', label: 'Time' },
       el('p', { class: 'when' }, this.when, this.motion),
       el('div', { class: 'scrub' }, this.play, this.slider, this.span),
-      el('div', { class: 'jumps' }, button('See Mars turn back', jump), this.now),
     );
   }
 
@@ -76,7 +76,8 @@ export class TimeBar {
       this.motion.textContent = motion;
       this.slider.setAttribute('aria-valuetext', `${text}. ${motion}`);
     }
-    this.now.hidden = clock.live;
+    const go = clock.live ? 'See Mars turn back' : 'Back to now';
+    if (this.jump.textContent !== go) this.jump.textContent = go;
     this.span.textContent = clock.span.name;
     this.span.setAttribute('aria-label', `Scrubber covers ${clock.span.name}. Change`);
     this.slider.min = String(clock.from);
