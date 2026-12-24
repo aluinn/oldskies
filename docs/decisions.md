@@ -20,3 +20,12 @@ Choices made while building, where PROMPT.md left room. Each one is easy to chan
 - **Magnetic north, not true north.** Phones report magnetic north. Over London the difference is about one degree. "Line up with the Moon" corrects it anywhere.
 - **If the Moon is down**, the app lines up with the brightest planet that is up. It never offers the Sun.
 - **The correction is saved on the phone. Your location is not saved at all**; it is asked for each time.
+
+## Milestone 3: time
+
+- **Time runs in star days** (23 h 56 min), not ordinary days. After each one the stars are back in the same place, so they hold still and only the planets wander. When you pause, the app settles on a whole star day, so a paused sky is always a real one.
+- **The Moon is hidden while time plays.** It would race round the sky every few seconds and pull your eye off Mars.
+- **"See Mars turn back" lands on 10 January 2027** at the hour Mars is highest where you are, then plays. With reduced motion on, it does not play by itself.
+- **The scrubber starts 45 days before that date**, so you can drag back and watch Mars slow down.
+- **The backwards stretch of the scrubber is coloured.** The dates are worked out by the app, and a test checks them against docs/geometry.md.
+- **The trail** is solid where the planet has been and dotted where it is going.
