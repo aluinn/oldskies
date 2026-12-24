@@ -11,3 +11,12 @@ Choices made while building, where PROMPT.md left room. Each one is easy to chan
 - **The Sun and Moon are drawn 3 times too large**, because at true size they are only 4 pixels wide. The app says so on screen.
 - **It is always dark in the app**, even in daytime, so there is always a sky to look at.
 - **Known values** for the altitude and azimuth tests come from NASA JPL Horizons, not from the library the app uses.
+
+## Milestone 2: point your phone
+
+- **Untested on a real phone.** The sensor code is tested with simulated readings only. See MORNING.md.
+- **Two ways to aim.** With sensors on, you point the phone. Without them, you drag the sky.
+- **iPhone compass.** iPhones give motion and compass separately. The app joins them, trusts the compass only while the phone is tilted like a book, and follows it slowly so it does not shake the sky.
+- **Magnetic north, not true north.** Phones report magnetic north. Over London the difference is about one degree. "Line up with the Moon" corrects it anywhere.
+- **If the Moon is down**, the app lines up with the brightest planet that is up. It never offers the Sun.
+- **The correction is saved on the phone. Your location is not saved at all**; it is asked for each time.
