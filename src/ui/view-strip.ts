@@ -65,7 +65,7 @@ export class ViewStrip {
       this.next.disabled = now === VIEWS.length - 1;
       document.body.dataset.view = VIEWS[now];
     }
-    const note = extra || VIEW_TEXT[VIEWS[now]].note;
+    const note = extra || VIEW_TEXT[VIEWS[now]].note(planet);
     if (this.note.textContent !== note) this.note.textContent = note;
   }
 }
