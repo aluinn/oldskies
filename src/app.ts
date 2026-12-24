@@ -1,5 +1,6 @@
 import { Vector3 } from 'three';
-import { fromAltAz, LONDON, toAltAz, type AltAz, type HorizonFrame, type Place } from './astro/horizon';
+import { fromAltAz, LONDON, toAltAz, type HorizonFrame, type Place } from './astro/horizon';
+import { findLandmark, landmarkDirection, type Landmark } from './astro/landmark';
 import { PLANETS, type Planet } from './astro/planets';
 import { horizonAt, skyAt, type Sky } from './astro/sky';
 import { STARS } from './astro/stars';
@@ -7,10 +8,12 @@ import { normalize, scale, type Vec3 } from './astro/vec';
 import { createBackdrop } from './scene/backdrop';
 import { Disc } from './scene/disc';
 import { PlanetDots } from './scene/planet-dots';
-import { lookFov, lookRotation, type ScreenPoint } from './scene/pose';
+import { pointTowards, type EdgePointer, type Inset } from './scene/finder';
+import { lookFov, type ScreenPoint } from './scene/pose';
 import { shared, SKY_RADIUS } from './scene/shared';
 import { Stage } from './scene/stage';
 import { createStarField } from './scene/star-field';
+import { Aim } from './ui/aim';
 import { Labels } from './ui/labels';
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -20,7 +23,9 @@ export class App {
   readonly stage: Stage;
   place: Place = LONDON;
   focus: Planet = 'Mars';
-  look: AltAz = { altitude: 30, azimuth: 180 };
+  readonly aim = new Aim();
+  /** The thing being lined up with, while that is happening. */
+  landmark: Landmark | null = null;
   sky: Sky;
   horizon: HorizonFrame;
   private readonly dots = new PlanetDots();
@@ -47,13 +52,37 @@ export class App {
     return new Date();
   }
 
-  /** Turn to face the chosen planet, or south if it is below the horizon. */
+  /** Start facing the chosen planet, or south if it is below the horizon. */
   faceFocus(): void {
-    const at = toAltAz(this.sky.earthToPlanet[this.focus], this.horizon);
-    this.look = at.altitude > 5 ? at : { altitude: 30, azimuth: 180 };
+    const direction = this.sky.earthToPlanet[this.focus];
+    const isUp = toAltAz(direction, this.horizon).altitude > 5;
+    const south = fromAltAz({ altitude: 30, azimuth: 180 }, this.horizon);
+    this.aim.turnTo(isUp ? direction : south, this.horizon, true);
   }
 
-  frame(): void {
+  startAligning(): Landmark | null {
+    this.landmark = findLandmark(this.sky, this.horizon);
+    if (this.landmark) this.aim.startAligning();
+    return this.landmark;
+  }
+
+  finishAligning(result: 'save' | 'reset' | 'cancel'): void {
+    this.aim.finishAligning(result);
+    if (!this.aim.aligning) this.landmark = null;
+  }
+
+  /** What the edge-of-screen arrow should name, and where it lies. */
+  get wanted(): { name: string; direction: Vec3 } {
+    const name = this.landmark ?? this.focus;
+    return { name, direction: landmarkDirection(this.sky, name) };
+  }
+
+  arrow(inset: Inset): EdgePointer | null {
+    const { camera, width, height } = this.stage;
+    return pointTowards(scale(normalize(this.wanted.direction), SKY_RADIUS), camera, width, height, inset);
+  }
+
+  frame(seconds: number): void {
     const { stage, focus } = this;
     this.sky = skyAt(this.now, this.place);
     this.horizon = horizonAt(this.now, this.place);
@@ -62,7 +91,7 @@ export class App {
 
     stage.aim({
       position: new Vector3(),
-      rotation: lookRotation(this.look, this.horizon),
+      rotation: this.aim.rotation(this.horizon, seconds),
       fov: lookFov(stage.width, stage.height),
     });
     this.dots.update((planet) => this.sky.earthToPlanet[planet], focus);
