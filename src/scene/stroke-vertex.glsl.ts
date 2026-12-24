@@ -5,10 +5,12 @@ export const STROKE_VERTEX = /* glsl */ `
   ${BELOW_GROUND}
   uniform vec3 uScreen;
   uniform float uPixelRatio, uReach, uNearby;
-  attribute vec4 aFrom, aTo;
+  attribute vec4 aFrom, aTo, aNext;
   varying float vAcross, vAlong, vNearness, vDim;
   flat varying float vLength;
   flat varying vec2 vPart;
+  // 1 where the line turns a tight corner, which then needs a round join to fill the gap.
+  flat varying float vCorner;
 
   void main() {
     vec4 a = modelViewMatrix * vec4(aFrom.xyz, 1.0);
@@ -38,6 +40,14 @@ export const STROKE_VERTEX = /* glsl */ `
     float size = length(run);
     vec2 along = size > 0.0001 ? run / size : vec2(1.0, 0.0);
     vec2 across = vec2(-along.y, along.x);
+
+    vec4 c = modelViewMatrix * vec4(aNext.xyz, 1.0);
+    vCorner = 0.0;
+    if (c.z < EYE && distance(aNext.xyz, aTo.xyz) > 0.0) {
+      vec4 pc = projectionMatrix * c;
+      vec2 onward = pc.xy / pc.w * middle - sb;
+      vCorner = step(dot(along, onward / max(length(onward), 0.0001)), 0.94);
+    }
 
     bool atEnd = position.x > 0.5;
     vec3 here = atEnd ? b.xyz : a.xyz;

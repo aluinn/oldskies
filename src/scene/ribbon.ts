@@ -19,7 +19,8 @@ export class Ribbon {
   private readonly buffer: InstancedInterleavedBuffer;
 
   constructor(private readonly capacity: number) {
-    this.data = new Float32Array(capacity * STRIDE);
+    // Two spare points, because each stretch also looks at the point after it.
+    this.data = new Float32Array((capacity + 2) * STRIDE);
     this.buffer = new InstancedInterleavedBuffer(this.data, STRIDE, 1);
     this.buffer.setUsage(DynamicDrawUsage);
     // Which end of the stretch, and which side of the line.
@@ -28,6 +29,7 @@ export class Ribbon {
     this.geometry.setIndex([0, 1, 2, 0, 2, 3]);
     this.geometry.setAttribute('aFrom', new InterleavedBufferAttribute(this.buffer, 4, 0));
     this.geometry.setAttribute('aTo', new InterleavedBufferAttribute(this.buffer, 4, STRIDE));
+    this.geometry.setAttribute('aNext', new InterleavedBufferAttribute(this.buffer, 4, STRIDE * 2));
     this.geometry.instanceCount = 0;
   }
 
@@ -43,6 +45,8 @@ export class Ribbon {
         this.data[at + 3] = along;
       });
     }
+    // Repeat the end, so the last stretch sees no corner after it.
+    if (used > 0) this.data.copyWithin(used * STRIDE, (used - 1) * STRIDE, used * STRIDE);
     this.buffer.needsUpdate = true;
     this.geometry.instanceCount = Math.max(0, used - 1);
   }
