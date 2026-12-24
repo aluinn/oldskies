@@ -1,4 +1,4 @@
-import { Vector3 } from 'three';
+import { Vector3, Vector4 } from 'three';
 
 /**
  * How far away the sky is drawn. It is only a backdrop: from Earth, at the centre, its size
@@ -19,6 +19,8 @@ export const shared = {
   /** 0 looking up from Earth, 1 pulled right back. */
   uLift: { value: 0 },
   uPixelRatio: { value: 1 },
+  /** Shares of the four drawing styles: brass, ink, engraving, light. */
+  uStyle: { value: new Vector4(1, 0, 0, 0) },
   /** Screen size in device pixels. */
   uScreen: { value: new Vector3(1, 1, 0) },
 };
