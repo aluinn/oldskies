@@ -9,6 +9,7 @@ import { Notice } from './ui/notice';
 import { startSensors, type SensorResult } from './ui/phone-sensors';
 import { onDrag } from './ui/pointer';
 import { createStartScreen } from './ui/start-screen';
+import { TimeBar } from './ui/time-bar';
 
 const find = <T extends Element>(selector: string): T => document.querySelector<T>(selector)!;
 
@@ -59,6 +60,13 @@ function startAligning(): void {
   document.body.classList.add('aligning');
 }
 
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+
+const timeBar = new TimeBar(app.clock, {
+  goLive: () => app.clock.goLive(),
+  jump: () => app.jumpToMars(!calm.matches),
+});
+
 const menu = new Menu((): MenuItem[] => [
   app.aim.mode === 'phone'
     ? { text: 'Look around by hand', run: () => void (app.aim.mode = 'hand') }
@@ -71,6 +79,7 @@ const finder = new FinderArrow(() => app.aim.turnTo(app.wanted.direction, app.ho
 find('#ui').append(
   el('header', { class: 'top' }, menu.toggle),
   finder.element,
+  el('div', { class: 'deck' }, timeBar.element),
   alignPanel.element,
   menu.sheet,
   notice.element,
@@ -84,7 +93,8 @@ function loop(now: number): void {
   const seconds = Math.min(0.1, (now - last) / 1000);
   last = now;
   app.frame(seconds);
-  finder.show(app.arrow({ side: 52, top: 90, bottom: 60 }), app.wanted.name);
+  timeBar.update(app.focus);
+  finder.show(app.arrow({ side: 52, top: 90, bottom: 190 }), app.wanted.name);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
