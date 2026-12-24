@@ -1,6 +1,6 @@
 /** Everything the app draws differently from the truth. The README repeats this list. */
 export const SIMPLIFIED: [heading: string, text: string][] = [
-  ['The sky', 'The Sun and Moon are drawn 3 times too large. It is always dark, even by day. Air bends light near the horizon, and that is left out.'],
+  ['The sky', 'The Sun and Moon are drawn 3 times too large. It is always dark, even by day. Air bends light near the horizon, and that is left out. All four views use the same modern positions.'],
   ['Time', 'It runs in star days of 23 hours 56 minutes, so the stars hold still. The Moon is hidden while time runs.'],
   [
     'Ptolemy and Copernicus',
