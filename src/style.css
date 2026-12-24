@@ -693,3 +693,9 @@ button {
   color: var(--dust);
   max-width: 52ch;
 }
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01s !important;
+  }
+}

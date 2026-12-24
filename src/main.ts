@@ -75,7 +75,7 @@ const timeBar = new TimeBar(app.clock, {
 });
 
 const { swipe, lift, rig } = app;
-const setCalm = () => (swipe.calm = lift.calm = calm.matches);
+const setCalm = () => (swipe.calm = lift.calm = app.aim.calm = calm.matches);
 setCalm();
 calm.addEventListener('change', setCalm);
 const strip = new ViewStrip((view) => swipe.goTo(view));
@@ -145,6 +145,13 @@ find('#ui').append(
   createStartScreen({ usePhone: () => void usePhone(), useHand: () => void usePlace() }),
 );
 
+const tilt = (degrees: number) => (rig.tilt = Math.max(6, Math.min(89, rig.tilt + degrees)));
+addEventListener('keydown', (event) => {
+  if (!lift.isUp || event.target instanceof HTMLInputElement) return;
+  if (event.key === 'ArrowUp') tilt(4);
+  if (event.key === 'ArrowDown') tilt(-4);
+});
+
 onGesture(strip.row, swiping);
 onGesture(canvas, {
   start: () => (doing = lookByHand() ? 'looking' : 'undecided'),
@@ -154,7 +161,7 @@ onGesture(canvas, {
       if (doing === 'swiping') swiping.start?.();
     }
     if (doing === 'swiping') swiping.move?.(dx, dy, totalX, totalY);
-    else if (doing === 'tilting') rig.tilt = Math.max(6, Math.min(89, rig.tilt + dy * 0.22));
+    else if (doing === 'tilting') tilt(dy * 0.22);
     else app.aim.drag(dx, dy, app.stage.camera.fov, app.stage.height);
   },
   end: (speedX, speedY) => doing === 'swiping' && swiping.end?.(speedX, speedY),
@@ -181,6 +188,7 @@ function step(seconds: number): void {
 
 let last = performance.now();
 function loop(now: number): void {
+  app.stage.keepPace((now - last) / 1000);
   step(Math.min(0.1, (now - last) / 1000));
   last = now;
   requestAnimationFrame(loop);

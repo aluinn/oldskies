@@ -25,6 +25,8 @@ export class Aim {
   private compassTurn: number | null = null;
   private shown: Quaternion | null = null;
   private goal: AltAz | null = null;
+  /** With reduced motion, face things at once instead of turning to them. */
+  calm = false;
 
   /** Take in a sensor reading. */
   sense(sample: SensorSample, screenAngle: number): void {
@@ -48,7 +50,7 @@ export class Aim {
   }
 
   /** Turn towards something, when aiming by hand. */
-  turnTo(direction: Vec3, frame: HorizonFrame, atOnce = false): void {
+  turnTo(direction: Vec3, frame: HorizonFrame, atOnce = this.calm): void {
     if (this.mode === 'phone') return;
     const at = toAltAz(direction, frame);
     const target = { ...at, altitude: Math.max(-89, at.altitude - SIT_HIGH) };

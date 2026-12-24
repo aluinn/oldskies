@@ -26,6 +26,14 @@ describe('aiming', () => {
     expect(aim.look.altitude).toBeCloseTo(50 - SIT_HIGH, 0);
   });
 
+  it('faces things at once with reduced motion', () => {
+    const aim = new Aim();
+    aim.calm = true;
+    aim.turnTo(fromAltAz({ altitude: 50, azimuth: 250 }, frame), frame);
+    expect(aim.look.azimuth).toBeCloseTo(250, 0);
+    expect(aim.look.altitude).toBeCloseTo(50 - SIT_HIGH, 0);
+  });
+
   it('lets a planet wander a little before turning after it', () => {
     const aim = new Aim();
     aim.follow(fromAltAz({ altitude: 41, azimuth: 188 }, frame), frame, 1);
