@@ -39,3 +39,14 @@ Choices made while building, where PROMPT.md left room. Each one is easy to chan
 - **With reduced motion**, a view changes with a short fade instead of a slide.
 - **For Mercury and Venus** the arrows are already in Copernicus's order, so only the big circle moves. It slides over to become Earth's orbit.
 - **The circles are true paths** from modern positions, slightly off-centre, with a faint dotted ideal circle behind.
+
+## Milestone 5: pull back
+
+- **A pinch in either direction does it.** From the ground a pinch lifts you; from above a pinch brings you home. "Pinching out" means opposite things to different people, and there is only one thing the gesture can do each time. The button and the mouse wheel do the same.
+- **From above, drag sideways to swipe and up or down to tilt.**
+- **The planet you watch is always drawn at true size**, so it stays still when you swipe. In Ptolemy the others are shrunk or grown to nest one outside the next, and they slide along their own lines of sight to true size as Copernicus arrives. Their dots on the sky never move.
+- **The ring of sky is drawn close in**, just outside the machine. The real stars are immensely farther. A planet whose machine would not fit inside the ring is left out until you watch it.
+- **The camera moves with time, not with swipes.** In Ptolemy it stays with Earth. In Copernicus it stays with the Sun, so Earth is the one you see travelling.
+- **It rises to the side that is already up for you**: north from London, south from Sydney. From the south everything goes round the other way, which is what you would really see.
+- **The orange path through space** loops in Ptolemy and opens into a plain orbit in Copernicus. It is one path, measured first from Earth and then from the Sun.
+- **Tap any planet to watch it.**
