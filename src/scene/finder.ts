@@ -10,6 +10,8 @@ export interface EdgePointer {
 
 export interface Inset {
   side: number;
+  /** Pixels taken up by controls standing at the left. */
+  left?: number;
   top: number;
   bottom: number;
 }
@@ -30,18 +32,19 @@ export function pointTowards(
   point.set(at.x, at.y, at.z).applyMatrix4(camera.matrixWorldInverse);
   const focal = height / 2 / Math.tan((camera.fov * Math.PI) / 360);
   const depth = -point.z;
+  const left = inset.left ?? 0;
   if (depth > 0) {
     const x = width / 2 + (point.x / depth) * focal;
     const y = height / 2 - (point.y / depth) * focal;
-    if (x > 0 && x < width && y > 0 && y < height - inset.bottom + 20) return null;
+    if (x > left && x < width && y > 0 && y < height - inset.bottom + 20) return null;
   }
   const size = Math.hypot(point.x, point.y) || 1;
   const dx = point.x / size;
   const dy = -point.y / size;
   // Walk from the middle of the open sky to the edge of a box inside the screen.
-  const midX = width / 2;
+  const midX = (left + width) / 2;
   const midY = (inset.top + height - inset.bottom) / 2;
-  const reachX = (midX - inset.side) / Math.max(1e-6, Math.abs(dx));
+  const reachX = (width - midX - inset.side) / Math.max(1e-6, Math.abs(dx));
   const reachY = ((height - inset.bottom - inset.top) / 2) / Math.max(1e-6, Math.abs(dy));
   const reach = Math.min(reachX, reachY);
   return {

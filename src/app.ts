@@ -8,13 +8,14 @@ import { backwardIntervals, highestAfter, MARS_TURNS_BACK } from './astro/retrog
 import { horizonAt, skyAt, type Sky } from './astro/sky';
 import { STARS } from './astro/stars';
 import { Track, type TrackPoint } from './astro/track';
-import { add, length, normalize, scale, ZERO, type Vec3 } from './astro/vec';
+import { add, length, lerp, normalize, scale, ZERO, type Vec3 } from './astro/vec';
 import { blendAt } from './astro/views';
 import { createBackdrop } from './scene/backdrop';
 import { Disc } from './scene/disc';
 import { PlanetDots } from './scene/planet-dots';
 import { PlanetMachine, type MachineLook } from './scene/planet-machine';
 import { CameraRig, unitsFor } from './scene/camera-rig';
+import type { Covered } from './scene/framing';
 import { pointTowards, type EdgePointer, type Inset } from './scene/finder';
 import { lookFov, type ScreenPoint } from './scene/pose';
 import { Overview, roomFor } from './scene/overview';
@@ -37,8 +38,8 @@ export class App {
   readonly stage: Stage;
   place: Place = LONDON;
   focus: Planet = 'Mars';
-  /** Room taken by the words and controls along the bottom, in pixels. Names fade out above it. */
-  deckHeight = 300;
+  /** Room really taken by the words and controls just now. Names keep clear of it. */
+  covered: Covered = { left: 0, bottom: 300 };
   readonly aim = new Aim();
   readonly clock = new Clock();
   readonly swipe = new Swipe();
@@ -66,7 +67,7 @@ export class App {
 
   constructor(canvas: HTMLCanvasElement, labelLayer: HTMLElement) {
     this.stage = new Stage(canvas);
-    this.labels = new Labels(labelLayer, () => this.stage.height - this.deckHeight);
+    this.labels = new Labels(labelLayer, () => ({ left: this.covered.left, floor: this.stage.height - this.covered.bottom }));
     this.stage.scene.add(
       createBackdrop(),
       createStarField(STARS),
@@ -300,8 +301,17 @@ export class App {
     // Seen edge on, a name sits over or under its line. From above, it sits beside it.
     const beside = this.lift.value;
     const used = new Set<string>();
-    const area = { width, height, top: 90, bottom: height - this.deckHeight - 12 };
+    const { left, bottom } = this.covered;
+    const area = { width, height, left, top: Math.min(90, height * 0.12), bottom: height - bottom - 12 };
     const taken = this.namesInTheWay();
+    // From above, keep names off the arrows as well.
+    const { yearArrow, planetArrow } = machine.machine ?? {};
+    for (const arrow of beside > 0.3 ? [yearArrow, planetArrow] : []) {
+      for (const share of [0.2, 0.4, 0.6, 0.8]) {
+        const at = arrow && this.stage.toScreen(scale(lerp(arrow.tail, arrow.head, share), look.size));
+        if (at) taken.push({ x: at.x - 6, y: at.y, wide: 12 });
+      }
+    }
     for (const ring of showing ? machine.names(look) : []) {
       const wide = ring.name.length * 8 + 12;
       const dx = 13 * beside;

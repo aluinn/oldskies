@@ -26,6 +26,13 @@ describe('the arrow to something off screen', () => {
     expect(behind.angle).toBeCloseTo(90);
   });
 
+  it('keeps clear of controls standing at the left', () => {
+    const left = pointTowards(vec(-10, 0, -1), camera, 390, 844, { ...inset, left: 100 })!;
+    expect(left.x).toBeCloseTo(140);
+    // On screen, but behind the controls.
+    expect(pointTowards(vec(-3, 1, -10), camera, 390, 844, { ...inset, left: 100 })).not.toBeNull();
+  });
+
   it('always stays inside the open part of the screen', () => {
     for (let i = 0; i < 360; i += 7) {
       const t = (i * Math.PI) / 180;

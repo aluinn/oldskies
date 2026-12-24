@@ -48,6 +48,7 @@ function crossing(ring: RingOnScreen, wanted: number, top: number, bottom: numbe
 export interface LabelArea {
   width: number;
   height: number;
+  left: number;
   top: number;
   bottom: number;
 }
@@ -63,10 +64,10 @@ export class RingSpots {
    * there is no good spot.
    */
   find(ring: NamedRing, camera: PerspectiveCamera, area: LabelArea, clear: (at: ScreenPoint) => boolean): ScreenPoint | null {
-    const { width, height, top, bottom } = area;
+    const { width, height, left, top, bottom } = area;
     const drawn = ringOnScreen(ring, camera, width, height);
     for (const across of [this.kept.get(ring.name) ?? ring.across, ring.across, ...ELSEWHERE]) {
-      const spot = crossing(drawn, across * width, top, bottom);
+      const spot = crossing(drawn, left + across * (width - left), top, bottom);
       if (!spot || !clear(spot)) continue;
       this.kept.set(ring.name, across);
       return spot;

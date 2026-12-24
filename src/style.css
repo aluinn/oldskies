@@ -420,6 +420,59 @@ button {
   display: none;
 }
 
+/* On a wide screen everything stands at the left. src/scene/framing.ts allows the same width. */
+@media (min-aspect-ratio: 1001/1000) {
+  .deck {
+    right: auto;
+    width: min(380px, 46vw);
+    max-width: none;
+    padding-left: max(20px, env(safe-area-inset-left));
+    background: linear-gradient(90deg, rgb(8 10 13 / 0.86) 75%, transparent);
+  }
+
+  .sheet {
+    right: auto;
+    width: min(460px, 60vw);
+    max-height: 100%;
+    overflow-y: auto;
+  }
+
+  .start {
+    background: linear-gradient(90deg, rgb(8 10 13 / 0.92) 30%, transparent 70%);
+  }
+
+  .notice {
+    margin: 0 0 0 auto;
+  }
+}
+
+/* A phone on its side is very short */
+@media (min-aspect-ratio: 1001/1000) and (max-height: 480px) {
+  .start {
+    gap: 8px;
+    padding-bottom: 14px;
+  }
+
+  .start h1 {
+    font-size: 44px;
+  }
+
+  .stack {
+    display: flex;
+    max-width: none;
+  }
+
+  .name {
+    min-height: 44px;
+    font-size: 32px;
+    line-height: 44px;
+  }
+
+  .reading .tools {
+    display: none;
+  }
+}
+
 /* Time */
 
 .time {

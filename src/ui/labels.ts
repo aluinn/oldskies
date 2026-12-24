@@ -6,10 +6,10 @@ export type LabelStyle = 'planet' | 'star' | 'compass' | 'machine' | 'body';
 export class Labels {
   private readonly made = new Map<string, { label: HTMLElement; width: number }>();
 
-  /** floor: the height on screen where the controls begin. Names fade out before reaching it. */
+  /** room: the left edge and the floor of the free part of the screen. Names fade before leaving it. */
   constructor(
     private readonly parent: HTMLElement,
-    private readonly floor: () => number,
+    private readonly room: () => { left: number; floor: number },
   ) {}
 
   /** Put a name at a place on screen. An alpha of 0 hides it. */
@@ -27,7 +27,8 @@ export class Labels {
     }
     const { label } = entry;
     const shown = at.inFront && alpha > 0.01 && Math.abs(at.x) < 4000 && Math.abs(at.y) < 4000;
-    const clear = Math.max(0, Math.min(1, (this.floor() - at.y - dy) / 24));
+    const { left, floor } = this.room();
+    const clear = Math.max(0, Math.min(1, (floor - at.y - dy) / 24, left > 0 ? (at.x + dx - left) / 24 : 1));
     label.style.opacity = shown ? (alpha * clear).toFixed(2) : '0';
     if (!shown) return;
     let x = at.x + dx;

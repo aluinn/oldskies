@@ -98,6 +98,7 @@ function setClean(on: boolean): void {
   strip.clean = on;
   strip.read(false);
   document.body.classList.toggle('clean', on);
+  measure();
   if (on) notice.say('Swipe anywhere. Tap to bring the controls back.', 2.5);
 }
 addEventListener('keydown', (event) => event.key === 'Escape' && setClean(false));
@@ -125,7 +126,13 @@ const finder = new FinderArrow(() => app.aim.turnTo(app.wanted.direction, app.ho
 
 const tools = el('div', { class: 'tools' }, timeBar.jump, liftButton);
 const deck = el('div', { class: 'deck' }, tools, strip.element, timeBar.element);
-new ResizeObserver(() => (app.deckHeight = deck.offsetHeight)).observe(deck);
+const measure = () => {
+  // On a wide screen the deck stands at the left. style.css makes the same choice.
+  const wide = innerWidth > innerHeight;
+  app.covered = wide ? { left: strip.clean ? 0 : deck.offsetWidth, bottom: 0 } : { left: 0, bottom: deck.offsetHeight };
+};
+new ResizeObserver(measure).observe(deck);
+addEventListener('resize', measure);
 
 find('#ui').append(
   el('header', { class: 'top' }, menu.toggle),
@@ -166,7 +173,7 @@ function step(seconds: number): void {
   timeBar.update(app.focus);
   const running = 'While time runs, the sky holds still and the Moon is hidden.';
   strip.update(swipe.position, app.focus, app.clock.playing ? running : '');
-  finder.show(lift.value > 0.02 || strip.clean ? null : app.arrow({ side: 52, top: 90, bottom: app.deckHeight + 60 }), app.wanted.name);
+  finder.show(lift.value > 0.02 || strip.clean ? null : app.arrow({ left: app.covered.left, side: 52, top: 80, bottom: app.covered.bottom + 62 }), app.wanted.name);
   const action = lift.isUp ? 'Back to Earth' : 'Pull back';
   if (liftButton.textContent !== action) liftButton.textContent = action;
   canvas.style.opacity = String(lift.fade);

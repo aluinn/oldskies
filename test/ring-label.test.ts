@@ -14,7 +14,7 @@ const ring = (across: number): NamedRing => ({
   name: 'ring', points: circle, centre: vec(0, 0, 0), turn: 0, size: 2, across,
 });
 
-const area = { width: 390, height: 844, top: 0, bottom: 844 };
+const area = { width: 390, height: 844, left: 0, top: 0, bottom: 844 };
 const anywhere = () => true;
 
 describe('naming a ring', () => {
