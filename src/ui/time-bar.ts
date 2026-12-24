@@ -35,6 +35,7 @@ export class TimeBar {
   /** One button with two jobs: go and see Mars turn back, or come back to now. */
   readonly jump: HTMLButtonElement;
   private tinted = '';
+  private about: Planet | null = null;
   private wasPlaying: boolean | null = null;
 
   constructor(
@@ -70,7 +71,8 @@ export class TimeBar {
     }
     const settled = !playing && Number.isInteger(clock.offset);
     const text = (settled ? WITH_TIME : DAY_ONLY).format(date);
-    if (this.when.textContent !== text) {
+    if (this.when.textContent !== text || this.about !== focus) {
+      this.about = focus;
       this.when.textContent = text;
       const motion = `${focus} is ${WORDS[motionOf(focus, date)]}`;
       this.motion.textContent = motion;
