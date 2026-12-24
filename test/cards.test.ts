@@ -3,10 +3,12 @@ import facts from '../docs/history.md?raw';
 import { VIEWS } from '../src/astro/views';
 import { PLANETS } from '../src/astro/planets';
 import { CARDS } from '../src/data/cards';
+import { CREDITS, SIMPLIFIED } from '../src/data/simplified';
 import { VIEW_TEXT } from '../src/data/view-text';
+import { gridFactor } from '../src/scene/spacetime-grid';
 
 const words = (view: keyof typeof CARDS) => CARDS[view].parts.flat().join(' ').split(/\s+/);
-const everything = VIEWS.map((view) => {
+const everything = [...SIMPLIFIED, ...CREDITS].flat().join(' ') + VIEWS.map((view) => {
   const { line, note } = VIEW_TEXT[view];
   return [words(view).join(' '), ...PLANETS.flatMap((planet) => [line(planet), note(planet)])].join(' ');
 }).join(' ');
@@ -25,6 +27,11 @@ describe('the cards', () => {
   it('say that the grid is a picture and leaves out time', () => {
     expect(words('einstein').join(' ')).toContain('The grid is a picture, not the thing itself');
     expect(words('einstein').join(' ')).toContain('leaves out time');
+  });
+
+  it('state the smallest grid factor that is really used', () => {
+    const smallest = Math.min(...PLANETS.map(gridFactor));
+    expect(SIMPLIFIED.flat().join(' ')).toContain(`at least ${smallest / 1e6} million times`);
   });
 
   it('use no story marked "check" and nothing docs/history.md says not to say', () => {
