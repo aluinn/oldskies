@@ -8,3 +8,9 @@ The planets stay where they are. The machinery behind them changes.
 
 - [How the four machines share one sky](docs/geometry.md)
 - [The history behind each view](docs/history.md)
+
+## Credits
+
+- Stars to magnitude 5: [d3-celestial](https://github.com/ofrohn/d3-celestial) by Olaf Frohn, BSD-3-Clause.
+- Planet, Sun and Moon positions: [astronomy-engine](https://github.com/cosinekitty/astronomy) by Don Cross, MIT.
+- Full notices: [public/credits.txt](public/credits.txt).
