@@ -18,7 +18,7 @@ import { CameraRig, unitsFor } from './scene/camera-rig';
 import { pointTowards, type EdgePointer, type Inset } from './scene/finder';
 import { lookFov, type ScreenPoint } from './scene/pose';
 import { Overview, roomFor } from './scene/overview';
-import { findRingSpot } from './scene/ring-label';
+import { RingSpots } from './scene/ring-label';
 import { shared, SKY_RADIUS } from './scene/shared';
 import { SpacetimeGrid } from './scene/spacetime-grid';
 import { Stage } from './scene/stage';
@@ -54,6 +54,7 @@ export class App {
   private readonly trail = new SkyTrail();
   private readonly machines = PLANETS.map((planet) => new PlanetMachine(planet));
   private readonly overview = new Overview();
+  private readonly ringSpots = new RingSpots();
   private readonly grid = new SpacetimeGrid();
   private readonly turning = new TurningOrbit();
   private readonly labels: Labels;
@@ -239,6 +240,7 @@ export class App {
     const units = unitsFor(this.focus);
     const showing = Math.min(1, blend.machine * 2.5) * fade;
     const away = this.stage.camera.position.length();
+    let named: { machine: PlanetMachine; look: MachineLook } | null = null;
     for (const machine of this.machines) {
       const { planet } = machine;
       const watched = planet === this.focus;
@@ -258,7 +260,7 @@ export class App {
       };
       const { earthToSun, sunToPlanet } = this.sky;
       machine.update(this.clock.date, earthToSun, sunToPlanet[machine.planet], look);
-      if (watched) this.nameRings(machine, look);
+      if (watched) named = { machine, look };
     }
     const sun = scale(this.sky.earthToSun, units);
     const nearby = Math.max(length(sun) * (1 - lift), away * 0.95);
@@ -267,6 +269,7 @@ export class App {
     this.overview.update(this.sky, this.clock.date, {
       watched: this.focus,
       toCopernicus,
+      toEinstein,
       size: units,
       lift,
       machine: showing,
@@ -274,6 +277,18 @@ export class App {
       track: this.trailPoints(),
       today: this.clock.offset,
     });
+    if (named) this.nameRings(named.machine, named.look);
+  }
+
+  /** Where the names of planets are on screen, roughly, so that other names can avoid them. */
+  private namesInTheWay(): { x: number; y: number; wide: number }[] {
+    const box = (name: string, at: ScreenPoint) => ({ x: at.x - 8, y: at.y + 6, wide: name.length * 9 + 28 });
+    if (this.lift.value > 0.3) return [...this.overview.spots].map(([name, { at }]) => box(name, this.stage.toScreen(at)));
+    const { earthToPlanet, earthToSun } = this.sky;
+    return [...PLANETS.map((planet) => [planet, earthToPlanet[planet]] as const), ['Sun', earthToSun] as const]
+      .map(([name, direction]) => ({ name, at: this.stage.toScreen(scale(normalize(direction), SKY_RADIUS)) }))
+      .filter(({ at }) => at.inFront)
+      .map(({ name, at }) => box(name, at));
   }
 
   /** Name the circles once the view has settled. Half way through a swipe they have no name. */
@@ -281,15 +296,26 @@ export class App {
     const { camera, width, height } = this.stage;
     const { position } = this.swipe;
     const settled = Math.max(0, 1 - Math.abs(position - Math.round(position)) * 5);
+    const showing = look.alpha > 0.05 && settled > 0;
+    // Seen edge on, a name sits over or under its line. From above, it sits beside it.
+    const beside = this.lift.value;
     const used = new Set<string>();
-    for (const ring of machine.names(look)) {
-      const spot = look.alpha > 0.05 && settled > 0 ? findRingSpot(ring, camera, width, height, 90, DECK_HEIGHT + 12) : null;
+    const area = { width, height, top: 90, bottom: height - DECK_HEIGHT - 12 };
+    const taken = this.namesInTheWay();
+    for (const ring of showing ? machine.names(look) : []) {
+      const wide = ring.name.length * 8 + 12;
+      const dx = 13 * beside;
+      const dy = (ring.below ? 11 : -27) * (1 - beside) - 8 * beside;
+      const boxAt = (at: ScreenPoint) => ({ x: Math.min(at.x + dx, width - wide - 10), y: at.y + dy, wide });
+      const clear = (at: ScreenPoint) => {
+        const box = boxAt(at);
+        return taken.every((p) => Math.abs(p.y - box.y) > 20 || box.x > p.x + p.wide || box.x + wide < p.x);
+      };
+      const spot = this.ringSpots.find(ring, camera, area, clear);
       if (!spot) continue;
       used.add(ring.name);
-      // Seen edge on, the name sits over or under the line. From above, it sits beside it.
-      const beside = this.lift.value;
-      const dy = (ring.below ? 11 : -27) * (1 - beside) - 8 * beside;
-      this.labels.place(ring.name, 'machine', spot, look.alpha * settled * 0.9, 13 * beside, dy);
+      taken.push(boxAt(spot));
+      this.labels.place(ring.name, 'machine', spot, look.alpha * settled * 0.9, dx, dy);
     }
     this.labels.hideOthers('machine', used);
   }

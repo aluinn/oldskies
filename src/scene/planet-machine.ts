@@ -88,9 +88,10 @@ export class PlanetMachine {
     if (!this.machine || !this.paths) return [];
     const { yearCircle, planetCircle } = this.machine;
     const inner = isInner(this.planet);
+    const turning = this.planet === 'Mercury' && look.toEinstein > 0.5;
     const [year, planet] =
       look.toCopernicus > 0.5
-        ? ["Earth's orbit", `${this.planet}'s orbit`]
+        ? ["Earth's orbit", `${this.planet}'s ${turning ? 'turning ' : ''}orbit`]
         : [inner ? 'deferent' : 'epicycle', inner ? 'epicycle' : 'deferent'];
     const at = (v: Vec3) => scale(v, look.size);
     return [

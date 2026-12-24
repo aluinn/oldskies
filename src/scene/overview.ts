@@ -14,6 +14,7 @@ import { TrailLine } from './trail-line';
 export interface OverviewLook {
   watched: Planet;
   toCopernicus: number;
+  toEinstein: number;
   /** Scene units per astronomical unit. */
   size: number;
   /** 0 on the ground, 1 pulled back. */
@@ -67,7 +68,8 @@ export class Overview {
     this.belt.style(up * 0.55, 1, 1, nearby);
     this.show('Earth', this.earth, ZERO, up);
     this.drawSight(sky.earthToPlanet[watched], size, up, nearby);
-    this.drawLoop(sky.earthToSun, look, up * machine);
+    // For Einstein it would cover Mercury's turning orbit.
+    this.drawLoop(sky.earthToSun, look, up * machine * (1 - look.toEinstein));
 
     const sunSize = size * drawnSize('Sun', watched, toCopernicus);
     const sunAt = scale(sky.earthToSun, sunSize);

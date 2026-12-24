@@ -1,7 +1,7 @@
 import { PerspectiveCamera } from 'three';
 import { describe, expect, it } from 'vitest';
 import { vec } from '../src/astro/vec';
-import { findRingSpot, type NamedRing } from '../src/scene/ring-label';
+import { RingSpots, type NamedRing } from '../src/scene/ring-label';
 
 const camera = new PerspectiveCamera(60, 390 / 844, 0.01, 100);
 camera.position.set(0, 0, 10); // Looking down on the ring.
@@ -14,17 +14,39 @@ const ring = (across: number): NamedRing => ({
   name: 'ring', points: circle, centre: vec(0, 0, 0), turn: 0, size: 2, across,
 });
 
+const area = { width: 390, height: 844, top: 0, bottom: 844 };
+const anywhere = () => true;
+
 describe('naming a ring', () => {
   it('finds a point on the ring at the place asked for', () => {
-    const spot = findRingSpot(ring(0.6), camera, 390, 844, 0, 0)!;
+    const spot = new RingSpots().find(ring(0.6), camera, area, anywhere)!;
     expect(spot.x).toBeCloseTo(234);
     const focal = 422 / Math.tan(Math.PI / 6);
     const fromCentre = Math.hypot(spot.x - 195, spot.y - 422) * (10 / focal);
     expect(fromCentre).toBeCloseTo(2, 1);
   });
 
-  it('gives up when the ring does not reach that part of the screen', () => {
-    expect(findRingSpot({ ...ring(0.95), size: 0.5 }, camera, 390, 844, 0, 0)).toBeNull();
-    expect(findRingSpot(ring(0.5), camera, 390, 844, 420, 424)).toBeNull();
+  it('gives up when no part of the ring is in the usable area', () => {
+    expect(new RingSpots().find(ring(0.5), camera, { ...area, top: 420, bottom: 424 }, anywhere)).toBeNull();
+    const farOff = { ...ring(0.5), centre: vec(50, 0, 0) };
+    expect(new RingSpots().find(farOff, camera, area, anywhere)).toBeNull();
+  });
+
+  it('finds another place when the ring does not reach the one asked for', () => {
+    const spot = new RingSpots().find({ ...ring(0.95), size: 0.5 }, camera, area, anywhere)!;
+    const focal = 422 / Math.tan(Math.PI / 6);
+    expect(Math.hypot(spot.x - 195, spot.y - 422) * (10 / focal)).toBeCloseTo(0.5, 1);
+  });
+
+  it('moves along the ring when something is in the way, and then stays there', () => {
+    const spots = new RingSpots();
+    const moved = spots.find(ring(0.6), camera, area, (at) => Math.abs(at.x - 234) > 60)!;
+    expect(Math.abs(moved.x - 234)).toBeGreaterThan(60);
+    // The way is clear again, but hopping back would only distract.
+    expect(spots.find(ring(0.6), camera, area, anywhere)!.x).toBeCloseTo(moved.x);
+  });
+
+  it('leaves the name off when nowhere is clear', () => {
+    expect(new RingSpots().find(ring(0.6), camera, area, () => false)).toBeNull();
   });
 });
