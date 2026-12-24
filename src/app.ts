@@ -20,9 +20,11 @@ import { lookFov, type ScreenPoint } from './scene/pose';
 import { Overview, roomFor } from './scene/overview';
 import { findRingSpot } from './scene/ring-label';
 import { shared, SKY_RADIUS } from './scene/shared';
+import { SpacetimeGrid } from './scene/spacetime-grid';
 import { Stage } from './scene/stage';
 import { SkyTrail } from './scene/sky-trail';
 import { createStarField } from './scene/star-field';
+import { TurningOrbit } from './scene/turning-orbit';
 import { Aim } from './ui/aim';
 import { Labels } from './ui/labels';
 import { LiftControl } from './ui/lift-control';
@@ -52,6 +54,8 @@ export class App {
   private readonly trail = new SkyTrail();
   private readonly machines = PLANETS.map((planet) => new PlanetMachine(planet));
   private readonly overview = new Overview();
+  private readonly grid = new SpacetimeGrid();
+  private readonly turning = new TurningOrbit();
   private readonly labels: Labels;
   private lastOffset = 0;
   private track: Track;
@@ -68,6 +72,8 @@ export class App {
       this.sun.object,
       this.moon.object,
       this.trail.object,
+      this.grid.object,
+      this.turning.object,
       this.overview.object,
       ...this.machines.map((machine) => machine.object),
       this.dots.object,
@@ -224,10 +230,11 @@ export class App {
   }
 
   private updateMachines(): void {
+    const { clock, focus } = this;
     const { position, fade } = this.swipe;
     const blend = blendAt(position);
     shared.uStyle.value.set(...blend.style);
-    const { toCopernicus } = blend;
+    const { toCopernicus, toNewton, toEinstein } = blend;
     const lift = this.lift.value;
     const units = unitsFor(this.focus);
     const showing = Math.min(1, blend.machine * 2.5) * fade;
@@ -238,6 +245,9 @@ export class App {
       const size = units * drawnSize(planet, this.focus, toCopernicus);
       const look: MachineLook = {
         toCopernicus,
+        toNewton,
+        toEinstein,
+        lift,
         size,
         watched,
         // The others only appear from above, and only when they fit inside the drawn sky.
@@ -250,6 +260,10 @@ export class App {
       machine.update(this.clock.date, earthToSun, sunToPlanet[machine.planet], look);
       if (watched) this.nameRings(machine, look);
     }
+    const sun = scale(this.sky.earthToSun, units);
+    const nearby = Math.max(length(sun) * (1 - lift), away * 0.95);
+    this.grid.update(sun, toEinstein, showing, lift, nearby);
+    this.turning.update(clock.date, sun, units, toEinstein * showing * (focus === 'Mercury' ? 1 : lift), nearby);
     this.overview.update(this.sky, this.clock.date, {
       watched: this.focus,
       toCopernicus,
