@@ -17,6 +17,8 @@ export interface RingLook {
   turning: number;
   /** The middling distance from the eye, for drawing near parts heavier. */
   nearby: number;
+  /** 1 for the watched planet. Below a half, the ring is one thin plain line. */
+  weight?: number;
 }
 
 /** A deferent, epicycle or orbit. plain rings are the faint ideal circles. */
@@ -37,21 +39,23 @@ export class Ring {
         uDrawn: { value: 1 },
         uCarried: { value: 0 },
         uTurning: { value: 0 },
+        uWeight: { value: 1 },
       },
       defines: plain ? { PLAIN: '' } : {},
       vertexShader: STROKE_VERTEX,
       fragmentShader: /* glsl */ `
         ${STYLES}
-        uniform float uAlpha, uDrawn, uCarried, uTurning;
+        uniform float uAlpha, uDrawn, uCarried, uTurning, uWeight;
         varying float vAcross, vAlong, vNearness, vDim;
         flat varying float vLength;
         flat varying vec2 vPart;
+        flat varying float vCorner;
         void main() {
           float t = vLength > 0.0 ? clamp(vAlong / vLength, 0.0, 1.0) : 0.0;
-          // Stretches overlap a little at their ends. Trim that, except round very tight corners.
+          // Stretches overlap a little at their ends. Trim that, except round tight corners.
           float over = max(-vAlong, vAlong - vLength);
-          if (over > 0.6 && vLength > 2.5) discard;
-          float off = over > 0.6 ? length(vec2(over, vAcross)) : abs(vAcross);
+          if (over > 0.4 && (vCorner < 0.5 || vAlong < 0.0)) discard;
+          float off = over > 0.4 ? length(vec2(over, vAcross)) : abs(vAcross);
           float turn = mix(vPart.x, vPart.y, t);
           float perPixel = abs(vPart.y - vPart.x) / max(vLength, 0.001);
           float away = abs(fract(turn - uCarried + 0.5) - 0.5) * 2.0;
@@ -61,7 +65,7 @@ export class Ring {
             float dots = smoothstep(0.3, 0.5, abs(fract(turn * 90.0) - 0.5) * 2.0);
             vec3 colour = styleColour() * line(off, 0.35) * dots;
           #else
-            vec3 colour = styledRing(off, -vAcross, turn, turn - uCarried * uTurning, perPixel, vNearness);
+            vec3 colour = uWeight < 0.5 ? styleColour() * line(off, 0.5) * 0.75 : styledRing(off, -vAcross, turn, turn - uCarried * uTurning, perPixel, vNearness);
           #endif
           gl_FragColor = vec4(colour * shown, 1.0);
         }
@@ -82,12 +86,13 @@ export class Ring {
     this.object.position.set(centre.x, centre.y, centre.z);
     this.object.rotation.set(0, 0, turn);
     this.object.scale.setScalar(size);
-    const { uAlpha, uDrawn, uCarried, uTurning, uNearby } = this.material.uniforms;
+    const { uAlpha, uDrawn, uCarried, uTurning, uNearby, uWeight } = this.material.uniforms;
     uAlpha.value = look.alpha;
     uDrawn.value = look.drawn;
     uCarried.value = look.carried;
     uTurning.value = look.turning;
     uNearby.value = look.nearby;
+    uWeight.value = look.weight ?? 1;
     this.object.visible = look.alpha > 0.004 && look.drawn > 0.004;
   }
 }

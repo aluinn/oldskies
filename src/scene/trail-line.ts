@@ -23,7 +23,8 @@ export class TrailLine {
   readonly ribbon: Ribbon;
   private readonly material: ShaderMaterial;
 
-  constructor(capacity: number, colour: string, width: number) {
+  /** closed: a loop with no beginning or end, so nothing fades. */
+  constructor(capacity: number, colour: string, width: number, closed = false) {
     this.ribbon = new Ribbon(capacity);
     this.material = new ShaderMaterial({
       ...KEEP_BRIGHTEST,
@@ -37,6 +38,7 @@ export class TrailLine {
         uAlpha: { value: 0 },
         uDots: { value: 100 },
       },
+      defines: closed ? { CLOSED: '' } : {},
       vertexShader: STROKE_VERTEX,
       fragmentShader: /* glsl */ `
         uniform vec3 uColour;
@@ -53,7 +55,12 @@ export class TrailLine {
           float ink = 1.0 - smoothstep(width * 0.5 - 0.5, width * 0.5 + 0.5, off);
           float age = past ? mix(0.3, 1.0, smoothstep(uNow - 0.6, uNow, part)) : 0.42;
           if (!past) ink *= smoothstep(0.25, 0.5, abs(fract(part * uDots) - 0.5) * 2.0);
-          float ends = smoothstep(0.0, 0.05, part) * smoothstep(1.0, 0.95, part);
+          #ifdef CLOSED
+            age = 1.0;
+            float ends = 1.0;
+          #else
+            float ends = smoothstep(0.0, 0.05, part) * smoothstep(1.0, 0.95, part);
+          #endif
           gl_FragColor = vec4(uColour * ink * age * ends * uAlpha * vDim, 1.0);
         }
       `,
