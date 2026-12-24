@@ -50,3 +50,15 @@ Choices made while building, where PROMPT.md left room. Each one is easy to chan
 - **It rises to the side that is already up for you**: north from London, south from Sydney. From the south everything goes round the other way, which is what you would really see.
 - **The orange path through space** loops in Ptolemy and opens into a plain orbit in Copernicus. It is one path, measured first from Earth and then from the Sun.
 - **Tap any planet to watch it.**
+
+## Milestone 6: Newton and Einstein
+
+- **The two lines become two pulls.** The line from the Sun to the planet shrinks back to the planet and grows again as an arrow towards the Sun. Earth gets one too.
+- **Only the Sun's pull is drawn.** Newton said everything pulls everything, but the other pulls are far too small to see at the same scale. The app says so.
+- **All arrows in one picture share one scale**, so you can compare them. At Jupiter's or Saturn's scale, Earth's arrow would reach past the Sun, so it is left out and the note says why.
+- **From above there are twelve faint extra arrows** round the orbit, to show the pull growing and shrinking with distance.
+- **The perfect circles fade out** as Newton arrives, because he explained ellipses.
+- **The grid has no dip.** Its lines draw in towards the Sun within their own flat sheet, so nothing looks as if it rolls downhill. From the ground you see one sheet above and one below, because a sheet level with your eye would be only a line.
+- **How the grid's factor is worked out.** The Sun's true effect on lengths near it is about 1.5 km. The drawn bend is measured against that, which gives 20 to 200 million depending on the planet you watch.
+- **Mercury's turning orbit** shows 14 past trips, each turned back by 43 arcseconds a century times 100,000. That is about 3 degrees a trip. Mercury itself stays on its true orbit.
+- **Uranus and Neptune are never drawn**, in any view. They cannot be seen with the naked eye, and leaving them out everywhere keeps the sky the same in all four views.
