@@ -1,4 +1,6 @@
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Points, ShaderMaterial, Vector3 } from 'three';
+import {
+  BufferAttribute, BufferGeometry, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, Points, ShaderMaterial, Vector3,
+} from 'three';
 import { PLANETS, type Planet } from '../astro/planets';
 import { normalize, type Vec3 } from '../astro/vec';
 import { BELOW_GROUND, rgb, shared, SKY_RADIUS } from './shared';
@@ -31,7 +33,11 @@ export class PlanetDots {
       transparent: true,
       depthTest: false,
       depthWrite: false,
-      blending: AdditiveBlending,
+      // The dot covers whatever is behind it, and only its glow is added. So a planet looks the
+      // same with or without machinery.
+      blending: CustomBlending,
+      blendSrc: OneFactor,
+      blendDst: OneMinusSrcAlphaFactor,
       uniforms: { ...shared },
       vertexShader: /* glsl */ `
         ${BELOW_GROUND}
@@ -58,7 +64,7 @@ export class PlanetDots {
           float core = 1.0 - smoothstep(radius - 0.7, radius + 0.7, r);
           float halo = exp(-r / mix(3.2, 6.5, vGlow)) * (1.0 - smoothstep(vSize * 0.3, vSize * 0.5, r));
           vec3 light = mix(vColour, vec3(1.0), 0.12 * core) * core + vColour * halo * mix(0.35, 0.55, vGlow) * (1.0 - core);
-          gl_FragColor = vec4(light * vDim, 1.0);
+          gl_FragColor = vec4(light * vDim, core);
         }
       `,
     });
