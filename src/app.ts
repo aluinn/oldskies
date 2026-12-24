@@ -2,25 +2,34 @@ import { Vector3 } from 'three';
 import { Clock } from './astro/clock';
 import { fromAltAz, LONDON, toAltAz, type HorizonFrame, type Place } from './astro/horizon';
 import { findLandmark, landmarkDirection, type Landmark } from './astro/landmark';
+import { reach } from './astro/nesting';
 import { PLANETS, type Planet } from './astro/planets';
 import { backwardIntervals, highestAfter, MARS_TURNS_BACK } from './astro/retrograde';
 import { horizonAt, skyAt, type Sky } from './astro/sky';
 import { STARS } from './astro/stars';
 import { Track } from './astro/track';
-import { add, normalize, scale, ZERO, type Vec3 } from './astro/vec';
+import { add, length, normalize, scale, ZERO, type Vec3 } from './astro/vec';
+import { blendAt } from './astro/views';
 import { createBackdrop } from './scene/backdrop';
 import { Disc } from './scene/disc';
 import { PlanetDots } from './scene/planet-dots';
+import { PlanetMachine, type MachineLook } from './scene/planet-machine';
 import { pointTowards, type EdgePointer, type Inset } from './scene/finder';
 import { lookFov, type ScreenPoint } from './scene/pose';
+import { findRingSpot } from './scene/ring-label';
 import { shared, SKY_RADIUS } from './scene/shared';
 import { Stage } from './scene/stage';
 import { SkyTrail } from './scene/sky-trail';
 import { createStarField } from './scene/star-field';
 import { Aim } from './ui/aim';
 import { Labels } from './ui/labels';
+import { Swipe } from './ui/swipe';
 
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+/** The watched planet's farthest reach is always drawn this big, inside the sky at 12.5. */
+const MACHINE_SIZE = 10;
+/** Room taken by the words and controls along the bottom, in pixels. Names fade out above it. */
+const DECK_HEIGHT = 285;
 const NAMED_STARS = STARS.filter((star) => star.name);
 
 export class App {
@@ -29,6 +38,7 @@ export class App {
   focus: Planet = 'Mars';
   readonly aim = new Aim();
   readonly clock = new Clock();
+  readonly swipe = new Swipe();
   /** The thing being lined up with, while that is happening. */
   landmark: Landmark | null = null;
   sky: Sky;
@@ -37,6 +47,7 @@ export class App {
   private readonly sun = new Disc('sun');
   private readonly moon = new Disc('moon');
   private readonly trail = new SkyTrail();
+  private readonly machines = PLANETS.map((planet) => new PlanetMachine(planet));
   private readonly labels: Labels;
   private track: Track;
   private trailShown = 0;
@@ -45,13 +56,14 @@ export class App {
 
   constructor(canvas: HTMLCanvasElement, labelLayer: HTMLElement) {
     this.stage = new Stage(canvas);
-    this.labels = new Labels(labelLayer);
+    this.labels = new Labels(labelLayer, () => this.stage.height - DECK_HEIGHT);
     this.stage.scene.add(
       createBackdrop(),
       createStarField(STARS),
       this.sun.object,
       this.moon.object,
       this.trail.object,
+      ...this.machines.map((machine) => machine.object),
       this.dots.object,
     );
     const now = new Date();
@@ -120,6 +132,7 @@ export class App {
     const { stage, focus } = this;
     const { clock } = this;
     clock.tick(seconds);
+    this.swipe.tick(seconds);
     this.sky = skyAt(clock.date, this.place);
     this.horizon = horizonAt(clock.anchor, this.place);
     if (clock.playing) this.aim.follow(this.sky.earthToPlanet[focus], this.horizon, seconds);
@@ -136,6 +149,7 @@ export class App {
     this.sun.update(this.sky.earthToSun, this.sky.earthToSun, stage.camera, stage.height);
     this.moon.update(this.sky.toMoon, this.sky.earthToSun, stage.camera, stage.height, this.moonShown);
     this.updateTrail();
+    this.updateMachines();
     this.placeLabels();
     stage.render();
   }
@@ -152,6 +166,42 @@ export class App {
     // At most about seven months each way, so a long span does not wrap the sky in string.
     const points = this.trackFocus().between(Math.max(from, offset - 220), Math.min(to, offset + 220));
     this.trail.update(points, offset, this.trailShown);
+  }
+
+  private updateMachines(): void {
+    const { position, fade } = this.swipe;
+    const blend = blendAt(position);
+    shared.uStyle.value.set(...blend.style);
+    const size = MACHINE_SIZE / reach(this.focus).farthest;
+    for (const machine of this.machines) {
+      const watched = machine.planet === this.focus;
+      const look: MachineLook = {
+        toCopernicus: blend.toCopernicus,
+        size,
+        alpha: watched ? Math.min(1, blend.machine * 2.5) * fade : 0,
+        // Arriving from the bare sky, the circles are drawn on, starting at the planet.
+        drawn: Math.min(1, Math.max(0, position)),
+        nearby: length(this.sky.earthToPlanet[machine.planet]) * size,
+      };
+      const { earthToSun, sunToPlanet } = this.sky;
+      machine.update(this.clock.date, earthToSun, sunToPlanet[machine.planet], look);
+      if (watched) this.nameRings(machine, look);
+    }
+  }
+
+  /** Name the circles once the view has settled. Half way through a swipe they have no name. */
+  private nameRings(machine: PlanetMachine, look: MachineLook): void {
+    const { camera, width, height } = this.stage;
+    const { position } = this.swipe;
+    const settled = Math.max(0, 1 - Math.abs(position - Math.round(position)) * 5);
+    const used = new Set<string>();
+    for (const ring of machine.names(look)) {
+      const spot = look.alpha > 0.05 && settled > 0 ? findRingSpot(ring, camera, width, height, 90, DECK_HEIGHT + 15) : null;
+      if (!spot) continue;
+      used.add(ring.name);
+      this.labels.place(ring.name, 'machine', spot, look.alpha * settled * 0.9, 0, ring.below ? 11 : -27);
+    }
+    this.labels.hideOthers('machine', used);
   }
 
   private placeLabels(): void {

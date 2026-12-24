@@ -3,13 +3,14 @@ import { App } from './app';
 import { AlignPanel } from './ui/align-panel';
 import { el } from './ui/dom';
 import { FinderArrow } from './ui/finder-arrow';
+import { onGesture, type Handlers } from './ui/gestures';
 import { findPlace } from './ui/location';
 import { Menu, type MenuItem } from './ui/menu';
 import { Notice } from './ui/notice';
 import { startSensors, type SensorResult } from './ui/phone-sensors';
-import { onDrag } from './ui/pointer';
 import { createStartScreen } from './ui/start-screen';
 import { TimeBar } from './ui/time-bar';
+import { ViewStrip } from './ui/view-strip';
 
 const find = <T extends Element>(selector: string): T => document.querySelector<T>(selector)!;
 
@@ -67,6 +68,20 @@ const timeBar = new TimeBar(app.clock, {
   jump: () => app.jumpToMars(!calm.matches),
 });
 
+const { swipe } = app;
+swipe.calm = calm.matches;
+calm.addEventListener('change', () => (swipe.calm = calm.matches));
+const strip = new ViewStrip((view) => swipe.goTo(view));
+
+const swiping: Handlers = {
+  start: () => swipe.grab(),
+  move: (_dx, _dy, totalX) => swipe.drag(totalX / app.stage.width),
+  end: (speedX) => swipe.release(speedX / app.stage.width),
+};
+/** Dragging the sky looks around, unless pointing the phone already does that. */
+const lookByHand = () => app.aim.mode === 'hand' || app.aim.aligning;
+let swipingSky = false;
+
 const menu = new Menu((): MenuItem[] => [
   app.aim.mode === 'phone'
     ? { text: 'Look around by hand', run: () => void (app.aim.mode = 'hand') }
@@ -79,25 +94,47 @@ const finder = new FinderArrow(() => app.aim.turnTo(app.wanted.direction, app.ho
 find('#ui').append(
   el('header', { class: 'top' }, menu.toggle),
   finder.element,
-  el('div', { class: 'deck' }, timeBar.element),
+  el('div', { class: 'deck' }, strip.element, timeBar.element),
   alignPanel.element,
   menu.sheet,
   notice.element,
   createStartScreen({ usePhone: () => void usePhone(), useHand: () => void usePlace() }),
 );
 
-onDrag(canvas, (dx, dy) => app.aim.drag(dx, dy, app.stage.camera.fov, app.stage.height));
+onGesture(strip.row, swiping);
+onGesture(canvas, {
+  start: () => {
+    swipingSky = !lookByHand();
+    if (swipingSky) swiping.start?.();
+  },
+  move: (dx, dy, totalX, totalY) => {
+    if (swipingSky) swiping.move?.(dx, dy, totalX, totalY);
+    else app.aim.drag(dx, dy, app.stage.camera.fov, app.stage.height);
+  },
+  end: (speedX, speedY) => swipingSky && swiping.end?.(speedX, speedY),
+});
+
+function step(seconds: number): void {
+  app.frame(seconds);
+  timeBar.update(app.focus);
+  const running = 'While time runs, the sky holds still and the Moon is hidden.';
+  strip.update(swipe.position, app.focus, app.clock.playing ? running : '');
+  finder.show(app.arrow({ side: 52, top: 90, bottom: 300 }), app.wanted.name);
+}
 
 let last = performance.now();
 function loop(now: number): void {
-  const seconds = Math.min(0.1, (now - last) / 1000);
+  step(Math.min(0.1, (now - last) / 1000));
   last = now;
-  app.frame(seconds);
-  timeBar.update(app.focus);
-  finder.show(app.arrow({ side: 52, top: 90, bottom: 190 }), app.wanted.name);
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
 
-// Lets the owner poke at the app from the browser console while developing.
-if (import.meta.env.DEV) Object.assign(window, { oldskies: app });
+// While developing, the browser console can reach the app: try oldskies.jumpToMars(true).
+// run(2) steps two seconds at once, for a browser window that is hidden and running slowly.
+if (import.meta.env.DEV) {
+  const run = (seconds: number) => {
+    for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60);
+  };
+  Object.assign(window, { oldskies: app, run });
+}
