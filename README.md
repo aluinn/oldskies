@@ -4,6 +4,8 @@ Point your phone at the night sky and swipe through four ways of explaining it: 
 
 The planets stay where they are. The machinery behind them changes.
 
+<img src="docs/old-skies.gif" width="312" alt="Mars loops backwards over some months. Brass circles appear behind it, then turn into orbits, then pulls, then a bent grid. Mars does not move." />
+
 **Status:** all four views work, and the geometry is checked by tests. The code that reads a phone's motion sensors has only been tested with simulated readings, not on a real phone.
 
 - [How the four machines share one sky](docs/geometry.md)
