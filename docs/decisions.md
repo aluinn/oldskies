@@ -29,3 +29,13 @@ Choices made while building, where PROMPT.md left room. Each one is easy to chan
 - **The scrubber starts 45 days before that date**, so you can drag back and watch Mars slow down.
 - **The backwards stretch of the scrubber is coloured.** The dates are worked out by the app, and a test checks them against docs/geometry.md.
 - **The trail** is solid where the planet has been and dotted where it is going.
+
+## Milestone 4: Ptolemy and Copernicus
+
+- **The swipe slides two arrows past each other.** Each arrow keeps its length and direction the whole way. They only change order, so their sum, the planet, cannot move. A test measures this on a 390 px screen for all five planets.
+- **There are two extra stops.** "Sky" at the start has no machinery. "You" at the end asks the closing question.
+- **Where you swipe.** When you point the phone, swipe anywhere. When you aim by hand, dragging the sky looks around, so swipe on the big names instead. The names, the ‹ › buttons and the arrow keys do the same job.
+- **You can hold a swipe half way** and look at it. Letting go settles on the nearest view.
+- **With reduced motion**, a view changes with a short fade instead of a slide.
+- **For Mercury and Venus** the arrows are already in Copernicus's order, so only the big circle moves. It slides over to become Earth's orbit.
+- **The circles are true paths** from modern positions, slightly off-centre, with a faint dotted ideal circle behind.
